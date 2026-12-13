@@ -5,6 +5,8 @@ namespace AsyncAwaitAuditor.Tests.Roslyn;
 
 public sealed class WorkspaceTests : IDisposable
 {
+    private static readonly AuditProfile[] Blocking = [AuditProfile.Blocking];
+
     private readonly SampleSolutionCopy sample = new();
     private readonly SessionStore sessions = new();
 
@@ -13,7 +15,7 @@ public sealed class WorkspaceTests : IDisposable
     {
         var session = await LoadAsync();
 
-        var page = await BlockingCallService.FindAsync(session, new FindBlockingCallsOptions(), CancellationToken.None);
+        var page = await AuditService.FindAsync(session, Blocking, new FindingsOptions(), CancellationToken.None);
 
         Assert.False(session.Incomplete, string.Join(" | ", session.Diagnostics.Select(d => d.Message)) + session.WorkspaceWarning());
         Assert.Equal(3, page.TotalFound);
@@ -27,7 +29,7 @@ public sealed class WorkspaceTests : IDisposable
     {
         var session = await LoadAsync();
 
-        var page = await BlockingCallService.FindAsync(session, new FindBlockingCallsOptions(MaxFindings: 2), CancellationToken.None);
+        var page = await AuditService.FindAsync(session, Blocking, new FindingsOptions(MaxFindings: 2), CancellationToken.None);
 
         Assert.Equal((2, 3, true, 2), (page.Count, page.TotalFound, page.Truncated, page.Limit));
     }
@@ -37,7 +39,7 @@ public sealed class WorkspaceTests : IDisposable
     {
         var before = sample.Snapshot();
         var session = await LoadAsync();
-        await BlockingCallService.FindAsync(session, new FindBlockingCallsOptions(), CancellationToken.None);
+        await AuditService.FindAsync(session, Blocking, new FindingsOptions(), CancellationToken.None);
 
         Assert.Equal(before, sample.Snapshot());
     }
@@ -73,7 +75,7 @@ public sealed class WorkspaceTests : IDisposable
     {
         var session = await LoadAsync();
 
-        var exception = await Assert.ThrowsAsync<AuditException>(() => BlockingCallService.FindAsync(session, new FindBlockingCallsOptions(maxFindings), CancellationToken.None));
+        var exception = await Assert.ThrowsAsync<AuditException>(() => AuditService.FindAsync(session, Blocking, new FindingsOptions(maxFindings), CancellationToken.None));
 
         Assert.Equal(ErrorCode.InvalidArgument, exception.Error);
     }

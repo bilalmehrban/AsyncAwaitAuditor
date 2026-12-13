@@ -26,13 +26,16 @@ internal static class TestCompilation
     public static string FixturePath(string fileName) => Path.Combine(AppContext.BaseDirectory, "Fixtures", fileName);
 
     public static Task<IReadOnlyList<Finding>> DetectFixtureAsync(string fixtureFile, bool includeTestCode = false) =>
-        DetectAsync(File.ReadAllText(FixturePath(fixtureFile)), fixtureFile.Replace(".cs.txt", ".cs"), includeTestCode);
+        AnalyzeFixtureAsync(AuditProfile.Blocking, fixtureFile, includeTestCode);
 
-    public static async Task<IReadOnlyList<Finding>> DetectAsync(string source, string path = "Test.cs", bool includeTestCode = false, params string[] extraReferenceAssemblies)
-    {
-        var compilation = Create(source, path, extraReferenceAssemblies);
-        return await new BlockingCallDetector(compilation).DetectAsync(compilation, "", includeTestCode, CancellationToken.None);
-    }
+    public static Task<IReadOnlyList<Finding>> AnalyzeFixtureAsync(AuditProfile profile, string fixtureFile, bool includeTestCode = false) =>
+        AnalyzeAsync(profile, File.ReadAllText(FixturePath(fixtureFile)), fixtureFile.Replace(".cs.txt", ".cs"), includeTestCode);
+
+    public static Task<IReadOnlyList<Finding>> DetectAsync(string source, string path = "Test.cs", bool includeTestCode = false, params string[] extraReferenceAssemblies) =>
+        AnalyzeAsync(AuditProfile.Blocking, source, path, includeTestCode, extraReferenceAssemblies);
+
+    public static Task<IReadOnlyList<Finding>> AnalyzeAsync(AuditProfile profile, string source, string path = "Test.cs", bool includeTestCode = false, params string[] extraReferenceAssemblies) =>
+        AuditEngine.AnalyzeAsync(Create(source, path, extraReferenceAssemblies), "", new[] { profile }, includeTestCode, CancellationToken.None);
 
     public static CSharpCompilation Create(string source, string path, params string[] extraReferenceAssemblies) => CSharpCompilation.Create(
         "TestAssembly",

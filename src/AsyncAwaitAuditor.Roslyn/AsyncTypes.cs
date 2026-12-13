@@ -1,0 +1,98 @@
+using System.Runtime.CompilerServices;
+using System.Text.Json;
+using System.Threading.Tasks;
+using Microsoft.CodeAnalysis;
+
+namespace AsyncAwaitAuditor.Roslyn;
+
+public sealed class AsyncTypes
+{
+    private const string HttpRequestMetadataName = "Microsoft.AspNetCore.Http.HttpRequest";
+    private const string NewtonsoftSerializerMetadataName = "Newtonsoft.Json.JsonSerializer";
+    private const string NewtonsoftJsonReaderMetadataName = "Newtonsoft.Json.JsonReader";
+
+    private static readonly string[] TestAssemblyPrefixes = ["xunit", "nunit.framework", "Microsoft.VisualStudio.TestPlatform.TestFramework"];
+
+    public AsyncTypes(Compilation compilation)
+    {
+        INamedTypeSymbol? Resolve(string metadataName) => compilation.GetTypeByMetadataName(metadataName);
+        INamedTypeSymbol? ResolveType(Type type) => Resolve(type.FullName!);
+
+        Task = ResolveType(typeof(Task));
+        TaskFactory = ResolveType(typeof(TaskFactory));
+        TaskTypes = [Task, ResolveType(typeof(Task<>)), ResolveType(typeof(ValueTask)), ResolveType(typeof(ValueTask<>))];
+        AwaiterTypes =
+        [
+            ResolveType(typeof(TaskAwaiter)),
+            ResolveType(typeof(TaskAwaiter<>)),
+            ResolveType(typeof(ValueTaskAwaiter)),
+            ResolveType(typeof(ValueTaskAwaiter<>)),
+            ResolveType(typeof(ConfiguredTaskAwaitable.ConfiguredTaskAwaiter)),
+            ResolveType(typeof(ConfiguredTaskAwaitable<>.ConfiguredTaskAwaiter)),
+            ResolveType(typeof(ConfiguredValueTaskAwaitable.ConfiguredValueTaskAwaiter)),
+            ResolveType(typeof(ConfiguredValueTaskAwaitable<>.ConfiguredValueTaskAwaiter)),
+        ];
+        EventArgs = ResolveType(typeof(EventArgs));
+        HttpClient = ResolveType(typeof(HttpClient));
+        HttpMessageHandler = ResolveType(typeof(HttpMessageHandler));
+        HttpCompletionOption = ResolveType(typeof(HttpCompletionOption));
+        HttpContent = ResolveType(typeof(HttpContent));
+        Stream = ResolveType(typeof(Stream));
+        TextReader = ResolveType(typeof(TextReader));
+        HttpRequest = Resolve(HttpRequestMetadataName);
+        JsonSerializers = [ResolveType(typeof(JsonSerializer)), Resolve(NewtonsoftSerializerMetadataName)];
+        NewtonsoftJsonReader = Resolve(NewtonsoftJsonReaderMetadataName);
+        IsTestCode = compilation.ReferencedAssemblyNames.Any(name => TestAssemblyPrefixes.Any(prefix => name.Name.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)));
+    }
+
+    public INamedTypeSymbol? Task { get; }
+
+    public INamedTypeSymbol? TaskFactory { get; }
+
+    public INamedTypeSymbol?[] TaskTypes { get; }
+
+    public INamedTypeSymbol?[] AwaiterTypes { get; }
+
+    public INamedTypeSymbol? EventArgs { get; }
+
+    public INamedTypeSymbol? HttpClient { get; }
+
+    public INamedTypeSymbol? HttpMessageHandler { get; }
+
+    public INamedTypeSymbol? HttpCompletionOption { get; }
+
+    public INamedTypeSymbol? HttpContent { get; }
+
+    public INamedTypeSymbol? Stream { get; }
+
+    public INamedTypeSymbol? TextReader { get; }
+
+    public INamedTypeSymbol? HttpRequest { get; }
+
+    public INamedTypeSymbol?[] JsonSerializers { get; }
+
+    public INamedTypeSymbol? NewtonsoftJsonReader { get; }
+
+    public bool IsTestCode { get; }
+
+    public bool IsTaskLike(ITypeSymbol? type) => type is INamedTypeSymbol named && IsAny(TaskTypes, named);
+
+    public static bool IsAny(INamedTypeSymbol?[] candidates, INamedTypeSymbol? type) =>
+        type is not null && candidates.Any(candidate => SymbolEqualityComparer.Default.Equals(candidate, type.OriginalDefinition));
+
+    public static bool Is(INamedTypeSymbol? expected, ITypeSymbol? actual) =>
+        expected is not null && actual is not null && SymbolEqualityComparer.Default.Equals(expected, actual.OriginalDefinition);
+
+    public static bool DerivesFrom(ITypeSymbol? type, INamedTypeSymbol? baseType)
+    {
+        for (var current = type; current is not null; current = current.BaseType)
+        {
+            if (Is(baseType, current))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+}

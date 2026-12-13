@@ -34,4 +34,4 @@ public sealed record SolutionStatus(
     IReadOnlyList<ProjectCoverage> Projects,
     IReadOnlyList<LoadDiagnostic> Diagnostics);
 
-public sealed record FindBlockingCallsOptions(int MaxFindings = 100, int Offset = 0, bool IncludeTestCode = false);
+public sealed record FindingsOptions(int MaxFindings = 100, int Offset = 0, bool IncludeTestCode = false);

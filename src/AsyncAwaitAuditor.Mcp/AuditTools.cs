@@ -29,7 +29,42 @@ public sealed class AuditTools(SolutionLoader loader, SessionStore sessions)
         [Description("Page offset, default 0")] int offset = 0,
         [Description("Include test projects (informational), default false")] bool includeTestCode = false,
         CancellationToken cancellationToken = default) =>
+        FindAsync(sessionId, [AuditProfile.Blocking], maxFindings, offset, includeTestCode, cancellationToken);
+
+    [McpServerTool(Name = "find_task_disposition_issues", ReadOnly = true), Description("Task consumption defects: async void (ASYNC005), dropped tasks (004), fire-and-forget (016), unobserved WhenAll/WhenAny (020), async lambdas over void delegates (021).")]
+    public Task<CallToolResult> FindTaskDispositionIssues(
+        string sessionId,
+        int maxFindings = 100,
+        int offset = 0,
+        bool includeTestCode = false,
+        CancellationToken cancellationToken = default) =>
+        FindAsync(sessionId, [AuditProfile.TaskConsumption], maxFindings, offset, includeTestCode, cancellationToken);
+
+    [McpServerTool(Name = "run_async_audit", ReadOnly = true), Description("Run selected rule profiles and return one paged findings list. Profiles: Blocking, TaskConsumption, Io (HttpClient per call ASYNC036, sync stream reads 032/043). Default: all.")]
+    public Task<CallToolResult> RunAsyncAudit(
+        string sessionId,
+        string[]? profiles = null,
+        int maxFindings = 100,
+        int offset = 0,
+        bool includeTestCode = false,
+        CancellationToken cancellationToken = default) =>
+        FindAsync(sessionId, ParseProfiles(profiles), maxFindings, offset, includeTestCode, cancellationToken);
+
+    private Task<CallToolResult> FindAsync(string sessionId, IReadOnlyCollection<AuditProfile> profiles, int maxFindings, int offset, bool includeTestCode, CancellationToken cancellationToken) =>
         ToolResponse.RunAsync(
-            token => BlockingCallService.FindAsync(sessions.GetFresh(sessionId), new FindBlockingCallsOptions(maxFindings, offset, includeTestCode), token),
+            token => AuditService.FindAsync(sessions.GetFresh(sessionId), profiles, new FindingsOptions(maxFindings, offset, includeTestCode), token),
             cancellationToken);
+
+    private static IReadOnlyCollection<AuditProfile> ParseProfiles(string[]? names)
+    {
+        if (names is null or { Length: 0 })
+        {
+            return Enum.GetValues<AuditProfile>().ToHashSet();
+        }
+
+        return names.Select(name => Enum.TryParse<AuditProfile>(name, ignoreCase: true, out var profile)
+                ? profile
+                : throw new AuditException(ErrorCode.InvalidArgument, $"Unknown profile '{name}'. Valid: {string.Join(", ", Enum.GetNames<AuditProfile>())}."))
+            .ToHashSet();
+    }
 }

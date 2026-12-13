@@ -2,11 +2,11 @@ using AsyncAwaitAuditor.Contracts;
 
 namespace AsyncAwaitAuditor.Roslyn;
 
-public static class BlockingCallService
+public static class AuditService
 {
     public const int MaxLimit = 1000;
 
-    public static async Task<Page<Finding>> FindAsync(WorkspaceSession session, FindBlockingCallsOptions options, CancellationToken cancellationToken)
+    public static async Task<Page<Finding>> FindAsync(WorkspaceSession session, IReadOnlyCollection<AuditProfile> profiles, FindingsOptions options, CancellationToken cancellationToken)
     {
         if (options.MaxFindings is < 1 or > MaxLimit)
         {
@@ -26,7 +26,7 @@ public static class BlockingCallService
                 continue;
             }
 
-            all.AddRange(await new BlockingCallDetector(compilation).DetectAsync(compilation, session.SolutionDirectory, options.IncludeTestCode, cancellationToken));
+            all.AddRange(await AuditEngine.AnalyzeAsync(compilation, session.SolutionDirectory, profiles, options.IncludeTestCode, cancellationToken));
         }
 
         // Multi-targeted projects yield one compilation per TFM; merge by location.
@@ -35,6 +35,7 @@ public static class BlockingCallService
             .OrderBy(finding => finding.Location.Path, StringComparer.Ordinal)
             .ThenBy(finding => finding.Location.StartLine)
             .ThenBy(finding => finding.Location.StartColumn)
+            .ThenBy(finding => finding.RuleId, StringComparer.Ordinal)
             .ToList();
         var page = distinct.Skip(options.Offset).Take(options.MaxFindings).ToList();
         return new Page<Finding>(page.Count, distinct.Count, options.Offset + page.Count < distinct.Count, options.MaxFindings, page, session.WorkspaceWarning());

@@ -27,3 +27,10 @@ public enum LoadDiagnosticKind
     Failure,
     Warning,
 }
+
+public enum AuditProfile
+{
+    Blocking,
+    TaskConsumption,
+    Io,
+}
