@@ -6,7 +6,7 @@
     <ToolCommandName>asyncawaitauditor-mcp</ToolCommandName>
     <PackageId>AsyncAwaitAuditor.Mcp</PackageId>
     <PackageType>DotnetTool;McpServer</PackageType>
-    <Version>0.1.0</Version>
+    <Version>0.1.1</Version>
     <Description>Read-only Roslyn async/await analysis exposed as a STDIO MCP server: loads a .sln/.slnx and reports semantically confirmed blocking calls (.Result, .Wait(), GetAwaiter().GetResult()).</Description>
     <PackageTags>mcp;roslyn;async;await;analysis;dotnet-tool</PackageTags>
     <PackageReadmeFile>README.md</PackageReadmeFile>

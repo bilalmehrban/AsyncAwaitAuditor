@@ -59,7 +59,7 @@ dotnet tool uninstall --global AsyncAwaitAuditor.Mcp
 Run without installing (needs the .NET 10 SDK):
 
 ```powershell
-dnx AsyncAwaitAuditor.Mcp@0.1.0 --yes
+dnx AsyncAwaitAuditor.Mcp@0.1.1 --yes
 ```
 
 Install from a local package folder (for example one produced by `dotnet pack ... -o artifacts`):
@@ -87,13 +87,13 @@ dotnet tool install --global AsyncAwaitAuditor.Mcp --add-source <folder>
   "mcpServers": {
     "asyncawaitauditor": {
       "command": "dnx",
-      "args": ["AsyncAwaitAuditor.Mcp@0.1.0", "--yes"]
+      "args": ["AsyncAwaitAuditor.Mcp@0.1.1", "--yes"]
     }
   }
 }
 ```
 
-Use `"command": "dotnet", "args": ["dnx", "AsyncAwaitAuditor.Mcp@0.1.0", "--yes"]` if `dnx` is not on `PATH`.
+Use `"command": "dotnet", "args": ["dnx", "AsyncAwaitAuditor.Mcp@0.1.1", "--yes"]` if `dnx` is not on `PATH`.
 For a local, unpublished package add `"--add-source", "<folder>"` to `args`.
 
 ### Option 3: Skill only
@@ -109,20 +109,6 @@ dotnet pack src/AsyncAwaitAuditor.Mcp -c Release -o artifacts
 
 `dotnet test` includes `InstalledToolSmokeTests`: it packs the tool, installs it into a temp `--tool-path`, runs it from an unrelated working
 directory over stdio and analyzes the sample solution.
-
-## Publish (maintainers)
-
-Nothing is published yet.
-
-```powershell
-dotnet test AsyncAwaitAuditor.slnx
-dotnet pack src/AsyncAwaitAuditor.Mcp -c Release -o artifacts
-```
-
-Bump `Version` in the csproj and `version` (twice) in `src/AsyncAwaitAuditor.Mcp/.mcp/server.json` together; keep `version` in `.claude-plugin/plugin.json` and `.claude-plugin/marketplace.json` in step for plugin releases. Optional: `mcp-publisher publish`
-for the Official MCP Registry after the package is visible on nuget.org (the `mcp-name` comment above must match `server.json`).
-
-The plugin is distributed from the GitHub repo (`bilalmehrban/AsyncAwaitAuditor`); run `claude plugin validate .` before tagging a release.
 
 ## Acknowledgements
 
