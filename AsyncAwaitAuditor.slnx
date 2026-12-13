@@ -1,0 +1,11 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/AsyncAwaitAuditor.Contracts/AsyncAwaitAuditor.Contracts.csproj" />
+    <Project Path="src/AsyncAwaitAuditor.Roslyn/AsyncAwaitAuditor.Roslyn.csproj" />
+    <Project Path="src/AsyncAwaitAuditor.Mcp/AsyncAwaitAuditor.Mcp.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/AsyncAwaitAuditor.Tests.Roslyn/AsyncAwaitAuditor.Tests.Roslyn.csproj" />
+    <Project Path="tests/AsyncAwaitAuditor.Tests.Mcp/AsyncAwaitAuditor.Tests.Mcp.csproj" />
+  </Folder>
+</Solution>

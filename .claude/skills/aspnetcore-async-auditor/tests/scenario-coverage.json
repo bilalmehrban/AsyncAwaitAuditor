@@ -1,0 +1,739 @@
+{
+ "source_commit": "bcc7ca394eeb7113da6b3071f738ee5361b67db3",
+ "scenarios": [
+  {
+   "id": "ACG-01",
+   "source": "AspNetCoreGuidance.md",
+   "section": "Avoid using synchronous Read/Write overloads on HttpRequest.Body and HttpResponse.Body",
+   "engine_rules": [
+    "ASYNC032"
+   ],
+   "skill_rules": [
+    "IO004"
+   ],
+   "reference": "async-http-and-database-io.md",
+   "fixtures": [
+    "S13"
+   ],
+   "detection": "scanner"
+  },
+  {
+   "id": "ACG-02",
+   "source": "AspNetCoreGuidance.md",
+   "section": "Prefer using HttpRequest.ReadFormAsync() over HttpRequest.Form",
+   "engine_rules": [
+    "ASYNC032"
+   ],
+   "skill_rules": [
+    "IO004"
+   ],
+   "reference": "async-http-and-database-io.md",
+   "fixtures": [
+    "S13"
+   ],
+   "detection": "scanner"
+  },
+  {
+   "id": "ACG-03",
+   "source": "AspNetCoreGuidance.md",
+   "section": "Avoid reading large request bodies or response bodies into memory",
+   "engine_rules": [
+    "ASYNC033"
+   ],
+   "skill_rules": [
+    "IO006"
+   ],
+   "reference": "async-http-and-database-io.md",
+   "fixtures": [
+    "S13"
+   ],
+   "detection": "scanner"
+  },
+  {
+   "id": "ACG-04",
+   "source": "AspNetCoreGuidance.md",
+   "section": "Use buffered and synchronous reads and writes as an alternative to asynchronous reading and writing",
+   "engine_rules": [
+    "ASYNC032",
+    "ASYNC033"
+   ],
+   "skill_rules": [],
+   "reference": "async-http-and-database-io.md",
+   "fixtures": [],
+   "detection": "guidance"
+  },
+  {
+   "id": "ACG-05",
+   "source": "AspNetCoreGuidance.md",
+   "section": "Do not store IHttpContextAccessor.HttpContext in a field",
+   "engine_rules": [
+    "ASYNC034"
+   ],
+   "skill_rules": [
+    "LIFE003"
+   ],
+   "reference": "aspnetcore-lifecycle.md",
+   "fixtures": [
+    "S13"
+   ],
+   "detection": "scanner"
+  },
+  {
+   "id": "ACG-06",
+   "source": "AspNetCoreGuidance.md",
+   "section": "Do not access the HttpContext from multiple threads in parallel. It is not thread safe.",
+   "engine_rules": [
+    "ASYNC034"
+   ],
+   "skill_rules": [],
+   "reference": "aspnetcore-lifecycle.md",
+   "fixtures": [],
+   "detection": "guidance"
+  },
+  {
+   "id": "ACG-07",
+   "source": "AspNetCoreGuidance.md",
+   "section": "Do not use the HttpContext after the request is complete",
+   "engine_rules": [
+    "ASYNC034",
+    "ASYNC008"
+   ],
+   "skill_rules": [
+    "FF004"
+   ],
+   "reference": "aspnetcore-lifecycle.md",
+   "fixtures": [
+    "S04"
+   ],
+   "detection": "scanner"
+  },
+  {
+   "id": "ACG-08",
+   "source": "AspNetCoreGuidance.md",
+   "section": "Do not capture the HttpContext in background threads",
+   "engine_rules": [
+    "ASYNC034",
+    "ASYNC008"
+   ],
+   "skill_rules": [
+    "FF004"
+   ],
+   "reference": "aspnetcore-lifecycle.md",
+   "fixtures": [
+    "S04"
+   ],
+   "detection": "scanner"
+  },
+  {
+   "id": "ACG-09",
+   "source": "AspNetCoreGuidance.md",
+   "section": "Do not capture services injected into the controllers on background threads",
+   "engine_rules": [
+    "ASYNC008"
+   ],
+   "skill_rules": [
+    "FF004"
+   ],
+   "reference": "aspnetcore-lifecycle.md",
+   "fixtures": [
+    "S04"
+   ],
+   "detection": "scanner"
+  },
+  {
+   "id": "ACG-10",
+   "source": "AspNetCoreGuidance.md",
+   "section": "Avoid adding headers after the HttpResponse has started",
+   "engine_rules": [
+    "ASYNC035"
+   ],
+   "skill_rules": [
+    "LIFE004"
+   ],
+   "reference": "aspnetcore-lifecycle.md",
+   "fixtures": [
+    "S13"
+   ],
+   "detection": "scanner"
+  },
+  {
+   "id": "AG-01",
+   "source": "AsyncGuidance.md",
+   "section": "Asynchrony is viral",
+   "engine_rules": [
+    "ASYNC001",
+    "ASYNC002",
+    "ASYNC003"
+   ],
+   "skill_rules": [],
+   "reference": "async-await-antipatterns.md",
+   "fixtures": [],
+   "detection": "guidance"
+  },
+  {
+   "id": "AG-02",
+   "source": "AsyncGuidance.md",
+   "section": "Async void",
+   "engine_rules": [
+    "ASYNC005"
+   ],
+   "skill_rules": [
+    "ASY001"
+   ],
+   "reference": "async-await-antipatterns.md",
+   "fixtures": [
+    "S13",
+    "S14"
+   ],
+   "detection": "scanner"
+  },
+  {
+   "id": "AG-03",
+   "source": "AsyncGuidance.md",
+   "section": "Prefer Task.FromResult over Task.Run for pre-computed or trivially computed data",
+   "engine_rules": [
+    "ASYNC022"
+   ],
+   "skill_rules": [
+    "POOL002"
+   ],
+   "reference": "blocking-and-thread-pool-starvation.md",
+   "fixtures": [
+    "S11"
+   ],
+   "detection": "scanner"
+  },
+  {
+   "id": "AG-04",
+   "source": "AsyncGuidance.md",
+   "section": "Avoid using Task.Run for long-running work that blocks the thread",
+   "engine_rules": [
+    "ASYNC023"
+   ],
+   "skill_rules": [
+    "POOL004",
+    "POOL005"
+   ],
+   "reference": "blocking-and-thread-pool-starvation.md",
+   "fixtures": [
+    "S11",
+    "S13"
+   ],
+   "detection": "scanner"
+  },
+  {
+   "id": "AG-05",
+   "source": "AsyncGuidance.md",
+   "section": "Avoid using Task.Result and Task.Wait: Sync over async",
+   "engine_rules": [
+    "ASYNC001",
+    "ASYNC002",
+    "ASYNC003"
+   ],
+   "skill_rules": [
+    "BLK001",
+    "BLK002",
+    "BLK003",
+    "BLK004"
+   ],
+   "reference": "blocking-and-thread-pool-starvation.md",
+   "fixtures": [
+    "S01",
+    "S02",
+    "S09"
+   ],
+   "detection": "scanner"
+  },
+  {
+   "id": "AG-06",
+   "source": "AsyncGuidance.md",
+   "section": "Avoid using Task.Result and Task.Wait: Deadlocks",
+   "engine_rules": [
+    "ASYNC001",
+    "ASYNC002",
+    "ASYNC003"
+   ],
+   "skill_rules": [
+    "BLK001",
+    "BLK002"
+   ],
+   "reference": "blocking-and-thread-pool-starvation.md",
+   "fixtures": [
+    "S01"
+   ],
+   "detection": "scanner"
+  },
+  {
+   "id": "AG-07",
+   "source": "AsyncGuidance.md",
+   "section": "Prefer await over ContinueWith",
+   "engine_rules": [
+    "ASYNC024"
+   ],
+   "skill_rules": [
+    "ASY006"
+   ],
+   "reference": "async-await-antipatterns.md",
+   "fixtures": [
+    "S13"
+   ],
+   "detection": "scanner"
+  },
+  {
+   "id": "AG-08",
+   "source": "AsyncGuidance.md",
+   "section": "Always create TaskCompletionSource<T> with TaskCreationOptions.RunContinuationsAsynchronously",
+   "engine_rules": [
+    "ASYNC025"
+   ],
+   "skill_rules": [
+    "ASY009"
+   ],
+   "reference": "async-await-antipatterns.md",
+   "fixtures": [
+    "S13"
+   ],
+   "detection": "scanner"
+  },
+  {
+   "id": "AG-09",
+   "source": "AsyncGuidance.md",
+   "section": "Always dispose CancellationTokenSource(s) used for timeouts",
+   "engine_rules": [
+    "ASYNC026"
+   ],
+   "skill_rules": [
+    "CAN003"
+   ],
+   "reference": "cancellation-propagation.md",
+   "fixtures": [
+    "S13"
+   ],
+   "detection": "scanner"
+  },
+  {
+   "id": "AG-10",
+   "source": "AsyncGuidance.md",
+   "section": "Always flow CancellationToken(s) to APIs that take a CancellationToken",
+   "engine_rules": [
+    "ASYNC006",
+    "ASYNC007"
+   ],
+   "skill_rules": [
+    "CAN001",
+    "CAN002"
+   ],
+   "reference": "cancellation-propagation.md",
+   "fixtures": [
+    "S05"
+   ],
+   "detection": "scanner"
+  },
+  {
+   "id": "AG-11",
+   "source": "AsyncGuidance.md",
+   "section": "Cancelling uncancellable operations",
+   "engine_rules": [
+    "ASYNC006"
+   ],
+   "skill_rules": [],
+   "reference": "cancellation-propagation.md",
+   "fixtures": [],
+   "detection": "guidance"
+  },
+  {
+   "id": "AG-12",
+   "source": "AsyncGuidance.md",
+   "section": "Always call FlushAsync on StreamWriter(s) or Stream(s) before calling Dispose",
+   "engine_rules": [
+    "ASYNC027"
+   ],
+   "skill_rules": [
+    "RES002"
+   ],
+   "reference": "async-resource-management.md",
+   "fixtures": [
+    "S13"
+   ],
+   "detection": "scanner"
+  },
+  {
+   "id": "AG-13",
+   "source": "AsyncGuidance.md",
+   "section": "Prefer async/await over directly returning Task",
+   "engine_rules": [
+    "ASYNC009",
+    "ASYNC017",
+    "ASYNC018"
+   ],
+   "skill_rules": [
+    "ASY003",
+    "ASY008"
+   ],
+   "reference": "async-await-antipatterns.md",
+   "fixtures": [
+    "S13"
+   ],
+   "detection": "scanner"
+  },
+  {
+   "id": "AG-14",
+   "source": "AsyncGuidance.md",
+   "section": "AsyncLocal<T>",
+   "engine_rules": [
+    "ASYNC028"
+   ],
+   "skill_rules": [
+    "LIFE006"
+   ],
+   "reference": "concurrency-and-synchronization.md",
+   "fixtures": [
+    "S13"
+   ],
+   "detection": "scanner"
+  },
+  {
+   "id": "AG-15",
+   "source": "AsyncGuidance.md",
+   "section": "ConfigureAwait (source section is TBD)",
+   "engine_rules": [],
+   "skill_rules": [],
+   "reference": "modern-dotnet-guidance.md",
+   "fixtures": [],
+   "detection": "guidance"
+  },
+  {
+   "id": "AG-16",
+   "source": "AsyncGuidance.md",
+   "section": "Scenarios: Timer callbacks",
+   "engine_rules": [
+    "ASYNC021",
+    "ASYNC016"
+   ],
+   "skill_rules": [
+    "ASY007",
+    "FF001"
+   ],
+   "reference": "fire-and-forget.md",
+   "fixtures": [
+    "S13"
+   ],
+   "detection": "scanner"
+  },
+  {
+   "id": "AG-17",
+   "source": "AsyncGuidance.md",
+   "section": "Scenarios: Implicit async void delegates",
+   "engine_rules": [
+    "ASYNC021"
+   ],
+   "skill_rules": [
+    "ASY007"
+   ],
+   "reference": "async-await-antipatterns.md",
+   "fixtures": [
+    "S13"
+   ],
+   "detection": "scanner"
+  },
+  {
+   "id": "AG-18",
+   "source": "AsyncGuidance.md",
+   "section": "Scenarios: ConcurrentDictionary.GetOrAdd",
+   "engine_rules": [
+    "ASYNC029"
+   ],
+   "skill_rules": [
+    "CON008"
+   ],
+   "reference": "concurrency-and-synchronization.md",
+   "fixtures": [
+    "S13"
+   ],
+   "detection": "scanner"
+  },
+  {
+   "id": "AG-19",
+   "source": "AsyncGuidance.md",
+   "section": "Scenarios: Constructors",
+   "engine_rules": [
+    "ASYNC030"
+   ],
+   "skill_rules": [
+    "LIFE005"
+   ],
+   "reference": "aspnetcore-lifecycle.md",
+   "fixtures": [
+    "S13"
+   ],
+   "detection": "scanner"
+  },
+  {
+   "id": "AG-20",
+   "source": "AsyncGuidance.md",
+   "section": "Scenarios: WindowsIdentity.RunImpersonated",
+   "engine_rules": [
+    "ASYNC031"
+   ],
+   "skill_rules": [
+    "RES004"
+   ],
+   "reference": "async-resource-management.md",
+   "fixtures": [
+    "S13"
+   ],
+   "detection": "scanner"
+  },
+  {
+   "id": "HCG-01",
+   "source": "HttpClientGuidance.md",
+   "section": "Using HttpClient",
+   "engine_rules": [
+    "ASYNC036"
+   ],
+   "skill_rules": [
+    "IO005"
+   ],
+   "reference": "async-http-and-database-io.md",
+   "fixtures": [
+    "S13"
+   ],
+   "detection": "scanner"
+  },
+  {
+   "id": "HCG-02",
+   "source": "HttpClientGuidance.md",
+   "section": "Different Platform Implementations",
+   "engine_rules": [],
+   "skill_rules": [],
+   "reference": "async-http-and-database-io.md",
+   "fixtures": [],
+   "detection": "guidance"
+  },
+  {
+   "id": "HCG-03",
+   "source": "HttpClientGuidance.md",
+   "section": "A note about WebClient",
+   "engine_rules": [
+    "ASYNC036",
+    "ASYNC043"
+   ],
+   "skill_rules": [
+    "IO001"
+   ],
+   "reference": "async-http-and-database-io.md",
+   "fixtures": [
+    "S13"
+   ],
+   "detection": "scanner"
+  },
+  {
+   "id": "SC-01",
+   "source": "Scenarios/AsyncFactoryController",
+   "section": "Async factory / constructor blocking",
+   "engine_rules": [
+    "ASYNC030"
+   ],
+   "skill_rules": [
+    "LIFE005"
+   ],
+   "reference": "async-await-antipatterns.md",
+   "fixtures": [
+    "S13"
+   ],
+   "detection": "scanner"
+  },
+  {
+   "id": "SC-02",
+   "source": "Scenarios/AsyncOperationController",
+   "section": "Blocking, async-over-sync and legacy variants",
+   "engine_rules": [
+    "ASYNC001",
+    "ASYNC002",
+    "ASYNC003",
+    "ASYNC022",
+    "ASYNC023",
+    "ASYNC045"
+   ],
+   "skill_rules": [
+    "BLK001",
+    "BLK002",
+    "BLK004",
+    "POOL001",
+    "POOL002"
+   ],
+   "reference": "blocking-and-thread-pool-starvation.md",
+   "fixtures": [
+    "S01",
+    "S02",
+    "S11"
+   ],
+   "detection": "scanner"
+  },
+  {
+   "id": "SC-03",
+   "source": "Scenarios/AsyncVoidController",
+   "section": "async void and broken WebSocket echo",
+   "engine_rules": [
+    "ASYNC005",
+    "ASYNC016"
+   ],
+   "skill_rules": [
+    "ASY001",
+    "FF001"
+   ],
+   "reference": "async-await-antipatterns.md",
+   "fixtures": [
+    "S13"
+   ],
+   "detection": "scanner"
+  },
+  {
+   "id": "SC-04",
+   "source": "Scenarios/BigJsonInputController",
+   "section": "Large JSON request buffered",
+   "engine_rules": [
+    "ASYNC033"
+   ],
+   "skill_rules": [
+    "IO006"
+   ],
+   "reference": "async-http-and-database-io.md",
+   "fixtures": [
+    "S13"
+   ],
+   "detection": "scanner"
+  },
+  {
+   "id": "SC-05",
+   "source": "Scenarios/BigJsonOutputController",
+   "section": "Large JSON response buffered",
+   "engine_rules": [
+    "ASYNC033"
+   ],
+   "skill_rules": [
+    "ENU003"
+   ],
+   "reference": "async-http-and-database-io.md",
+   "fixtures": [
+    "S13"
+   ],
+   "detection": "scanner"
+  },
+  {
+   "id": "SC-06",
+   "source": "Scenarios/CancelAsyncOperationController",
+   "section": "Flowing and honouring tokens",
+   "engine_rules": [
+    "ASYNC006",
+    "ASYNC007",
+    "ASYNC015"
+   ],
+   "skill_rules": [
+    "CAN001",
+    "CAN002",
+    "CAN004"
+   ],
+   "reference": "cancellation-propagation.md",
+   "fixtures": [
+    "S05",
+    "S13"
+   ],
+   "detection": "scanner"
+  },
+  {
+   "id": "SC-07",
+   "source": "Scenarios/CancelLegacyOperationController",
+   "section": "Cancelling a legacy uncancellable operation",
+   "engine_rules": [
+    "ASYNC006"
+   ],
+   "skill_rules": [],
+   "reference": "cancellation-propagation.md",
+   "fixtures": [],
+   "detection": "guidance"
+  },
+  {
+   "id": "SC-08",
+   "source": "Scenarios/EmphemeralOperationController",
+   "section": "Timer-owning operation leaks (circular reference)",
+   "engine_rules": [
+    "ASYNC041",
+    "ASYNC026"
+   ],
+   "skill_rules": [],
+   "reference": "async-resource-management.md",
+   "fixtures": [],
+   "detection": "guidance"
+  },
+  {
+   "id": "SC-09",
+   "source": "Scenarios/FireAndForgetController",
+   "section": "Fire-and-forget variants 1-5",
+   "engine_rules": [
+    "ASYNC004",
+    "ASYNC008",
+    "ASYNC016"
+   ],
+   "skill_rules": [
+    "FF001",
+    "FF002",
+    "FF003",
+    "FF004"
+   ],
+   "reference": "fire-and-forget.md",
+   "fixtures": [
+    "S04"
+   ],
+   "detection": "scanner"
+  },
+  {
+   "id": "SC-10",
+   "source": "Scenarios/HighCpuController",
+   "section": "CPU-bound work on the request path",
+   "engine_rules": [
+    "ASYNC023"
+   ],
+   "skill_rules": [
+    "POOL005"
+   ],
+   "reference": "blocking-and-thread-pool-starvation.md",
+   "fixtures": [
+    "S13"
+   ],
+   "detection": "scanner"
+  },
+  {
+   "id": "SC-11",
+   "source": "Scenarios/HttpClientController",
+   "section": "HttpClient instance lifetime (httpclient-1/2/3)",
+   "engine_rules": [
+    "ASYNC036"
+   ],
+   "skill_rules": [
+    "IO005"
+   ],
+   "reference": "async-http-and-database-io.md",
+   "fixtures": [
+    "S13"
+   ],
+   "detection": "scanner"
+  },
+  {
+   "id": "SC-12",
+   "source": "Scenarios/MemoryLeakController",
+   "section": "Unbounded static ConcurrentDictionary cache",
+   "engine_rules": [
+    "ASYNC044"
+   ],
+   "skill_rules": [
+    "CON007"
+   ],
+   "reference": "concurrency-and-synchronization.md",
+   "fixtures": [
+    "S13"
+   ],
+   "detection": "scanner"
+  }
+ ]
+}

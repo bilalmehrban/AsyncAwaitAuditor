@@ -1,0 +1,9 @@
+// S07: Task.WhenAll over an input-sized sequence with no concurrency bound.
+namespace Fixtures.S07;
+
+public sealed class PriceRefresher(IHttpClientFactory factory) {
+    public async Task RefreshAllAsync(IReadOnlyList<string> skus, CancellationToken cancellationToken) {
+        var client = factory.CreateClient("prices");
+        await Task.WhenAll(skus.Select(sku => client.GetStringAsync($"/price/{sku}", cancellationToken)));
+    }
+}

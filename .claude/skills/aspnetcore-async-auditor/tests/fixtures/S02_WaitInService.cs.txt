@@ -1,0 +1,13 @@
+// S02: .Wait() inside a service called from request code.
+namespace Fixtures.S02;
+
+public interface IReportClient {
+    Task RefreshAsync(int id);
+}
+
+public sealed class ReportService(IReportClient client) {
+    public void Refresh(int id) {
+        var task = client.RefreshAsync(id);
+        task.Wait();
+    }
+}

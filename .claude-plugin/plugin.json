@@ -1,0 +1,16 @@
+{
+  "name": "asyncawaitauditor",
+  "version": "0.1.0",
+  "description": "Evidence-based async/await auditor for .NET and ASP.NET Core: a Claude skill plus the AsyncAwaitAuditor Roslyn MCP server, with scanner and grep fallbacks.",
+  "author": { "name": "Bilal Mehrban" },
+  "homepage": "https://github.com/bilalmehrban/AsyncAwaitAuditor",
+  "repository": "https://github.com/bilalmehrban/AsyncAwaitAuditor",
+  "license": "MIT",
+  "keywords": ["dotnet", "csharp", "aspnetcore", "async", "await", "roslyn", "mcp", "code-review"],
+  "skills": "./.claude/skills",
+  "mcpServers": {
+    "asyncawaitauditor": {
+      "command": "asyncawaitauditor-mcp"
+    }
+  }
+}

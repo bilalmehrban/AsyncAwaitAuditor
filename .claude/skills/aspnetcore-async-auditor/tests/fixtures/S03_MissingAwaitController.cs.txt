@@ -1,0 +1,18 @@
+// S03: missing await in a controller; the notification task is dropped and the action has no await at all.
+using Microsoft.AspNetCore.Mvc;
+
+namespace Fixtures.S03;
+
+public record NotifyRequest(int UserId);
+
+public interface INotifier {
+    Task SendAsync(int userId, CancellationToken cancellationToken);
+}
+
+public class NotificationController(INotifier notifier) : ControllerBase {
+    [HttpPost("/notify")]
+    public async Task<IActionResult> Post(NotifyRequest request, CancellationToken cancellationToken) {
+        notifier.SendAsync(request.UserId, cancellationToken);
+        return Accepted();
+    }
+}

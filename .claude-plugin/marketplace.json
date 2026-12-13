@@ -1,0 +1,14 @@
+{
+  "name": "asyncawaitauditor",
+  "description": "Marketplace for the AsyncAwaitAuditor async/await auditor plugin.",
+  "owner": { "name": "Bilal Mehrban" },
+  "plugins": [
+    {
+      "name": "asyncawaitauditor",
+      "source": "./",
+      "description": "Async/await auditor for .NET and ASP.NET Core: skill plus Roslyn MCP server.",
+      "version": "0.1.0",
+      "license": "MIT"
+    }
+  ]
+}

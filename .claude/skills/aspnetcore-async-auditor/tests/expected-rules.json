@@ -1,0 +1,189 @@
+{
+  "_comment": "Machine-readable expectations for scripts/validate-skill.py. Human-readable reasoning is in expected-findings.md. Each fixture is scanned on its own. must_flag: rule -> minimum count. must_not_flag: rules that must not appear. clean: no candidate allowed except those carrying the 'likely_safe' flag. required_flags: rule -> flag that every emitted candidate of that rule must carry. note_contains: rule -> substring one candidate of that rule must contain.",
+  "fixtures": {
+    "S01_BlockingResultController.cs.txt": {
+      "must_flag": {
+        "BLK001": 1
+      },
+      "must_not_flag": [
+        "ASY002",
+        "ASY004",
+        "CAN002"
+      ]
+    },
+    "S02_WaitInService.cs.txt": {
+      "must_flag": {
+        "BLK002": 1
+      },
+      "must_not_flag": [
+        "BLK001",
+        "ASY002"
+      ]
+    },
+    "S03_MissingAwaitController.cs.txt": {
+      "must_flag": {
+        "ASY002": 1,
+        "ASY004": 1
+      },
+      "must_not_flag": [
+        "BLK001",
+        "CAN001",
+        "CAN002"
+      ]
+    },
+    "S04_FireAndForgetScopedService.cs.txt": {
+      "must_flag": {
+        "FF001": 1,
+        "FF004": 1
+      },
+      "must_not_flag": [
+        "ASY004",
+        "ASY001"
+      ],
+      "note_contains": {
+        "FF004": "db"
+      }
+    },
+    "S05_CancellationThreeLayers.cs.txt": {
+      "must_flag": {
+        "CAN001": 1
+      },
+      "must_not_flag": [
+        "CAN002",
+        "CAN004",
+        "BLK001"
+      ],
+      "note_contains": {
+        "CAN001": "NO token parameter"
+      }
+    },
+    "S06_SequentialHttpCalls.cs.txt": {
+      "must_flag": {
+        "CON002": 1
+      },
+      "must_not_flag": [
+        "CAN001",
+        "CON001",
+        "BLK001"
+      ]
+    },
+    "S07_UnboundedWhenAll.cs.txt": {
+      "must_flag": {
+        "CON001": 1
+      },
+      "must_not_flag": [
+        "CAN001",
+        "ASY004",
+        "CON002"
+      ]
+    },
+    "S08_SemaphoreMisuse.cs.txt": {
+      "must_flag": {
+        "CON003": 3
+      },
+      "must_not_flag": [
+        "CAN001",
+        "BLK002"
+      ]
+    },
+    "S09_LockHeldAsync.cs.txt": {
+      "must_flag": {
+        "CON004": 1,
+        "BLK001": 1,
+        "CON005": 1
+      },
+      "must_not_flag": [
+        "ASY002"
+      ]
+    },
+    "S10_BadAsyncDisposable.cs.txt": {
+      "must_flag": {
+        "RES003": 2,
+        "BLK004": 1,
+        "RES001": 1
+      },
+      "must_not_flag": [
+        "ASY001",
+        "ASY003"
+      ]
+    },
+    "S11_TaskRunInHandler.cs.txt": {
+      "must_flag": {
+        "POOL001": 2,
+        "POOL002": 1
+      },
+      "must_not_flag": [
+        "CON002",
+        "FF002",
+        "CAN002"
+      ]
+    },
+    "S12_CorrectAsync.cs.txt": {
+      "clean": true
+    },
+    "S13_Misc.cs.txt": {
+      "must_flag": {
+        "ASY001": 1,
+        "ASY002": 1,
+        "ASY003": 1,
+        "ASY004": 1,
+        "ASY005": 1,
+        "ASY006": 1,
+        "ASY007": 2,
+        "ASY008": 1,
+        "ASY009": 1,
+        "BLK001": 1,
+        "BLK003": 1,
+        "CAN001": 1,
+        "CAN002": 1,
+        "CAN003": 1,
+        "CAN004": 1,
+        "CAN005": 1,
+        "CAN006": 1,
+        "CON006": 1,
+        "CON007": 1,
+        "CON008": 1,
+        "CON009": 1,
+        "ENU001": 1,
+        "ENU002": 1,
+        "ENU003": 1,
+        "ENU004": 1,
+        "FF002": 2,
+        "FF003": 1,
+        "IO001": 1,
+        "IO002": 1,
+        "IO003": 1,
+        "IO004": 1,
+        "IO005": 1,
+        "LIFE002": 2,
+        "LIFE003": 1,
+        "LIFE004": 1,
+        "POOL004": 1,
+        "POOL005": 1,
+        "RES002": 1,
+        "LIFE005": 1,
+        "LIFE006": 1,
+        "IO006": 2,
+        "RES004": 1
+      }
+    },
+    "S14_LegitimatePatterns.cs.txt": {
+      "must_flag": {
+        "ASY001": 1,
+        "BLK001": 2,
+        "BLK004": 1,
+        "CAN004": 1,
+        "FF003": 1,
+        "IO002": 1
+      },
+      "required_flags": {
+        "ASY001": "event_handler",
+        "BLK001": "likely_safe"
+      },
+      "must_not_flag": [
+        "POOL001",
+        "CON004"
+      ]
+    }
+  }
+}

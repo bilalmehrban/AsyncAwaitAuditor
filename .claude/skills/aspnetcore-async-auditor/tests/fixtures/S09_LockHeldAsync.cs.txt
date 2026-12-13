@@ -1,0 +1,29 @@
+// S09: async work under synchronization. `await` inside lock is CS1996, so the compiling variants are
+// blocking under the lock, or a thread-affine Monitor held across an await.
+namespace Fixtures.S09;
+
+public interface IRemoteStore {
+    Task<string> LoadAsync();
+}
+
+public sealed class CacheRefresher(IRemoteStore store) {
+    private readonly object _sync = new();
+    private string? _value;
+
+    public string Current() {
+        lock (_sync) {
+            _value ??= store.LoadAsync().Result;
+            return _value;
+        }
+    }
+
+    public async Task<string> RefreshAsync() {
+        Monitor.Enter(_sync);
+        try {
+            _value = await store.LoadAsync();
+            return _value;
+        } finally {
+            Monitor.Exit(_sync);
+        }
+    }
+}

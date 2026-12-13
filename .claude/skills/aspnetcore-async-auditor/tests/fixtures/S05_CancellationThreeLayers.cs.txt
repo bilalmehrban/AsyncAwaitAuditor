@@ -1,0 +1,34 @@
+// S05: the token enters at the controller and is dropped two layers down (service -> repository).
+// The break is the repository signature; the scanner pins it at the call in the service.
+using Microsoft.AspNetCore.Mvc;
+
+namespace Fixtures.S05;
+
+public record Order(int Id);
+
+public interface IOrderRepository {
+    Task<Order?> FindAsync(int id);
+}
+
+public sealed class OrderRepository : IOrderRepository {
+    public async Task<Order?> FindAsync(int id) {
+        await Task.Delay(10);
+        return new Order(id);
+    }
+}
+
+public sealed class OrderService(IOrderRepository repository) {
+    public async Task<Order?> LoadAsync(int id, CancellationToken cancellationToken) {
+        var order = await repository.FindAsync(id);
+        return order;
+    }
+}
+
+[ApiController]
+public class OrdersController(OrderService service) : ControllerBase {
+    [HttpGet("/orders/{id}")]
+    public async Task<IActionResult> Get(int id, CancellationToken cancellationToken) {
+        var order = await service.LoadAsync(id, cancellationToken);
+        return order is null ? NotFound() : Ok(order);
+    }
+}

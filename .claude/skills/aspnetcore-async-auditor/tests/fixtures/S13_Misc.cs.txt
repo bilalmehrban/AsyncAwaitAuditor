@@ -1,0 +1,237 @@
+// S13: one defect per scanner rule not covered by S01-S11. Each method is intentionally wrong.
+using System.Collections.Concurrent;
+using System.Runtime.CompilerServices;
+using Microsoft.AspNetCore.Http;
+
+namespace Fixtures.S13;
+
+public record Item(int Id);
+
+public interface IWork {
+    Task RunAsync();
+
+    Task<int> CountAsync();
+
+    Task<List<int>> LoadAsync();
+}
+
+public static class QueryExtensions {
+    public static Task<List<T>> ToListAsync<T>(this IQueryable<T> query, CancellationToken cancellationToken = default) => Task.FromResult(query.ToList());
+}
+
+public interface IDb {
+    int SaveChanges();
+    IQueryable<Item> Items { get; }
+}
+
+public static class Registry {
+    public static readonly Dictionary<string, string> Cache = new();
+    public static readonly ConcurrentDictionary<int, string> Names = new();
+}
+
+public sealed class Misc(IWork work, IDb db, IHttpContextAccessor accessor) {
+    private readonly HttpContext? _context = null;
+    private readonly BlockingCollection<int> _queue = new();
+    private HttpContext? _stored;
+
+    public Misc(IWork work, IDb db, IHttpContextAccessor accessor, int unused) : this(work, db, accessor) {
+        _stored = accessor.HttpContext;
+    }
+
+    public async void StartBackground() {
+        await work.RunAsync();
+    }
+
+    public async Task NoAwaitAsync() {
+        work.RunAsync();
+    }
+
+    public void NestedTask() {
+        var t = Task.Factory.StartNew(async () => await work.RunAsync());
+    }
+
+    public Task Continue() {
+        return work.RunAsync().ContinueWith(t => Console.WriteLine("done"));
+    }
+
+    public void ImplicitAsyncVoid(List<int> ids) {
+        ids.ForEach(async id => await work.RunAsync());
+        ThreadPool.QueueUserWorkItem(async state => await work.RunAsync());
+    }
+
+    public Task ReturnedInUsing() {
+        using var stream = new MemoryStream();
+        return stream.WriteAsync(new byte[1], 0, 1);
+    }
+
+    public Task<int> CompletionSource() {
+        var tcs = new TaskCompletionSource<int>();
+        return tcs.Task;
+    }
+
+    public void BareRun() {
+        Task.Run(() => Console.WriteLine("x"));
+    }
+
+    public string ReadSync(string path) {
+        return File.ReadAllText(path);
+    }
+
+    public async Task SleepAsync() {
+        Thread.Sleep(10);
+        db.SaveChanges();
+        await Task.Yield();
+    }
+
+    public string FormSync(HttpRequest request) {
+        return request.Form["id"];
+    }
+
+    public async Task<string> NewClientAsync(string url, CancellationToken cancellationToken) {
+        var client = new HttpClient();
+        return await client.GetStringAsync(url, cancellationToken);
+    }
+
+    public async Task TimeoutLeakAsync(CancellationToken cancellationToken) {
+        var cts = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+        await Task.Delay(1, cts.Token);
+    }
+
+    public async Task SwallowAsync(CancellationToken cancellationToken) {
+        try {
+            await Task.Delay(1, cancellationToken);
+        } catch (Exception) {
+            Console.WriteLine("failed");
+        }
+    }
+
+    public async Task LoopForeverAsync(CancellationToken cancellationToken) {
+        while (true) {
+            await Task.Delay(1000);
+        }
+    }
+
+    public async Task NoneAsync(CancellationToken cancellationToken) {
+        await Task.Delay(1, CancellationToken.None);
+    }
+
+    public async IAsyncEnumerable<int> StreamAsync(CancellationToken cancellationToken = default) {
+        yield return 1;
+        await Task.Yield();
+    }
+
+    public async Task ConsumeAsync(CancellationToken cancellationToken) {
+        await foreach (var x in StreamAsync()) {
+            Console.WriteLine(x);
+        }
+    }
+
+    public async Task<int> MaterializeThenCountAsync(CancellationToken cancellationToken) {
+        var all = await db.Items.ToListAsync(cancellationToken);
+        return all.Count(item => item.Id > 1);
+    }
+
+    public async Task<int> PassThroughAsync() {
+        return await work.CountAsync();
+    }
+
+    public int SyncForeachOverTask() {
+        var sum = 0;
+        foreach (var id in work.LoadAsync().Result) {
+            sum += id;
+        }
+        return sum;
+    }
+
+    public void WaitAllBlocking(Task first, Task second) {
+        Task.WaitAll(first, second);
+    }
+
+    public void ParallelBlocking(List<int> ids) {
+        Parallel.ForEach(ids, id => work.RunAsync().Wait());
+    }
+
+    public string GetOrAddBlocking(ConcurrentDictionary<int, string> cache, int id) {
+        return cache.GetOrAdd(id, key => Task.FromResult(key.ToString()).Result);
+    }
+
+    public async Task RaceAsync(Task a, Task b) {
+        await Task.WhenAny(a, b);
+    }
+
+    public Task LongRunningAsync() {
+        return Task.Factory.StartNew(async () => await work.RunAsync(), TaskCreationOptions.LongRunning);
+    }
+
+    public void StartConsumer() {
+        Task.Run(ProcessQueue);
+    }
+
+    private void ProcessQueue() {
+        foreach (var item in _queue.GetConsumingEnumerable()) {
+            Console.WriteLine(item);
+        }
+    }
+
+    public async Task WriterAsync(Stream body) {
+        using var writer = new StreamWriter(body);
+        await writer.WriteAsync("hello");
+    }
+
+    public async Task HeaderAfterWriteAsync(HttpContext context) {
+        await context.Response.WriteAsync("hello");
+        context.Response.Headers["x-late"] = "1";
+    }
+}
+
+public sealed class SyncWorker : BackgroundService {
+    protected override Task ExecuteAsync(CancellationToken stoppingToken) {
+        Console.WriteLine("blocking startup work");
+        return Task.CompletedTask;
+    }
+}
+
+public sealed class LoopWorker(IWork work) : BackgroundService {
+    protected override async Task ExecuteAsync(CancellationToken stoppingToken) {
+        while (!stoppingToken.IsCancellationRequested) {
+            await work.RunAsync();
+            await Task.Delay(1000, stoppingToken);
+        }
+    }
+}
+
+public static class Endpoints {
+    public static void Map(WebApplication app) {
+        app.MapGet("/ping", async () => {
+            await Task.Delay(10);
+            return "pong";
+        });
+    }
+}
+
+public sealed class BlockingConstructor {
+    private readonly int _value;
+
+    public BlockingConstructor(Task<int> loading) {
+        _value = loading.Result;
+    }
+
+    private static readonly AsyncLocal<string?> CurrentTenant = new();
+}
+
+public sealed class BodyBuffering {
+    public async Task<string> ReadAllAsync(HttpRequest request) {
+        using var reader = new StreamReader(request.Body);
+        return await reader.ReadToEndAsync();
+    }
+
+    public async Task<string> ReadViaBodyAsync(HttpRequest request) {
+        return await new StreamReader(request.Body).ReadToEndAsync();
+    }
+}
+
+public sealed class Impersonation {
+    public Task RunAsync(Microsoft.Win32.SafeHandles.SafeAccessTokenHandle token, Func<Task> work) {
+        return Task.FromResult(System.Security.Principal.WindowsIdentity.RunImpersonated(token, async () => { await work(); }));
+    }
+}

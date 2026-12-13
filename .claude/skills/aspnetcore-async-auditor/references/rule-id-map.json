@@ -1,0 +1,169 @@
+{
+ "BLK001": [
+  "ASYNC001"
+ ],
+ "BLK002": [
+  "ASYNC002"
+ ],
+ "BLK003": [
+  "ASYNC002"
+ ],
+ "BLK004": [
+  "ASYNC003"
+ ],
+ "ASY001": [
+  "ASYNC005"
+ ],
+ "ASY002": [
+  "ASYNC017"
+ ],
+ "ASY003": [
+  "ASYNC018"
+ ],
+ "ASY004": [
+  "ASYNC004"
+ ],
+ "ASY005": [
+  "ASYNC004"
+ ],
+ "ASY006": [
+  "ASYNC024"
+ ],
+ "ASY007": [
+  "ASYNC021"
+ ],
+ "ASY008": [
+  "ASYNC009"
+ ],
+ "ASY009": [
+  "ASYNC025"
+ ],
+ "FF001": [
+  "ASYNC004",
+  "ASYNC016"
+ ],
+ "FF002": [
+  "ASYNC016"
+ ],
+ "FF003": [
+  "ASYNC016"
+ ],
+ "FF004": [
+  "ASYNC008",
+  "ASYNC034"
+ ],
+ "CAN001": [
+  "ASYNC006"
+ ],
+ "CAN002": [
+  "ASYNC007"
+ ],
+ "CAN003": [
+  "ASYNC026"
+ ],
+ "CAN004": [
+  "ASYNC015"
+ ],
+ "CAN005": [
+  "ASYNC042"
+ ],
+ "CAN006": [
+  "ASYNC019"
+ ],
+ "CON001": [
+  "ASYNC014"
+ ],
+ "CON002": [
+  "ASYNC012"
+ ],
+ "CON003": [
+  "ASYNC037"
+ ],
+ "CON004": [
+  "ASYNC038"
+ ],
+ "CON005": [
+  "ASYNC038"
+ ],
+ "CON006": [
+  "ASYNC039"
+ ],
+ "CON007": [
+  "ASYNC044"
+ ],
+ "CON008": [
+  "ASYNC029"
+ ],
+ "CON009": [
+  "ASYNC020"
+ ],
+ "POOL001": [
+  "ASYNC045"
+ ],
+ "POOL002": [
+  "ASYNC022"
+ ],
+ "POOL004": [
+  "ASYNC023"
+ ],
+ "POOL005": [
+  "ASYNC023"
+ ],
+ "IO001": [
+  "ASYNC043"
+ ],
+ "IO002": [
+  "ASYNC043"
+ ],
+ "IO003": [
+  "ASYNC043"
+ ],
+ "IO004": [
+  "ASYNC032"
+ ],
+ "IO005": [
+  "ASYNC036"
+ ],
+ "IO006": [
+  "ASYNC033"
+ ],
+ "RES001": [
+  "ASYNC010"
+ ],
+ "RES002": [
+  "ASYNC027"
+ ],
+ "RES003": [
+  "ASYNC010"
+ ],
+ "RES004": [
+  "ASYNC031"
+ ],
+ "ENU001": [
+  "ASYNC040"
+ ],
+ "ENU002": [
+  "ASYNC011"
+ ],
+ "ENU003": [
+  "ASYNC033"
+ ],
+ "ENU004": [
+  "ASYNC040"
+ ],
+ "LIFE002": [
+  "ASYNC016"
+ ],
+ "LIFE003": [
+  "ASYNC034"
+ ],
+ "LIFE004": [
+  "ASYNC035"
+ ],
+ "LIFE005": [
+  "ASYNC030"
+ ],
+ "LIFE006": [
+  "ASYNC028"
+ ]
+}

@@ -1,0 +1,132 @@
+# AsyncAwaitAuditor
+
+<!-- mcp-name: io.github.bilalmehrban/AsyncAwaitAuditor -->
+
+Evidence-based async/await auditing for .NET and ASP.NET Core. Read-only: it never edits the analyzed repository.
+
+| Part | What it is | Status |
+|---|---|---|
+| **Roslyn MCP server** (`AsyncAwaitAuditor.Mcp`, the main engine) | STDIO MCP server; semantic analysis through Roslyn | Phase 0: workspace load + blocking-call detection |
+| **Claude Code skill** (`aspnetcore-async-auditor`) | Audit workflow, rubric and references; drives the engine | Complete; see [its README](.claude/skills/aspnetcore-async-auditor/README.md) |
+| **Claude Code plugin** (`asyncawaitauditor`) | Bundles the skill and registers the MCP server | Installable from this repo |
+
+The skill uses the best engine available and degrades without stopping: **1.** the AsyncAwaitAuditor MCP server (semantic), **2.** a Roslyn navigator MCP / C# language server, **3.** the bundled Python scanner (needs Python 3.9+), **4.** Grep patterns (nothing to install). Lower tiers only produce unverified candidates, and the report names the engine that was used.
+
+## Tools
+
+| Tool | Purpose |
+|---|---|
+| `load_solution` | Load a `.sln`/`.slnx`; returns `sessionId`, project/TFM coverage, load diagnostics |
+| `get_solution_status` | Coverage and diagnostics for a session |
+| `find_blocking_calls` | Semantically confirmed `.Result`, `.Wait()`/`WaitAll`/`WaitAny`, `GetAwaiter().GetResult()` (ASYNC001-003) |
+
+## Install
+
+### Option 1: Claude Code plugin (skill + MCP server)
+
+Install the engine first:
+
+```powershell
+dotnet tool install --global AsyncAwaitAuditor.Mcp
+```
+
+Then, inside Claude Code:
+
+```
+/plugin marketplace add bilalmehrban/AsyncAwaitAuditor
+/plugin install asyncawaitauditor@asyncawaitauditor
+```
+
+The plugin starts `asyncawaitauditor-mcp` from `PATH`. Without the tool installed the skill still works, on the scanner or Grep tier.
+
+From a local checkout: `/plugin marketplace add <path to this repo>`, or `claude --plugin-dir <path to this repo>` for one session.
+
+### Option 2: MCP server only
+
+Requires the .NET 10 SDK or runtime (`RollForward=Major`, so newer runtimes work). Analyzed solutions are loaded through an out-of-process
+MSBuild host that uses the SDK found for the solution, so the solution's own SDK must be installed.
+
+Install, update or remove the global tool:
+
+```powershell
+dotnet tool install --global AsyncAwaitAuditor.Mcp
+dotnet tool update --global AsyncAwaitAuditor.Mcp
+dotnet tool uninstall --global AsyncAwaitAuditor.Mcp
+```
+
+Run without installing (needs the .NET 10 SDK):
+
+```powershell
+dnx AsyncAwaitAuditor.Mcp@0.1.0 --yes
+```
+
+Install from a local package folder (for example one produced by `dotnet pack ... -o artifacts`):
+
+```powershell
+dotnet tool install --global AsyncAwaitAuditor.Mcp --add-source <folder>
+```
+
+`.mcp.json` (global tool installed as above):
+
+```json
+{
+  "mcpServers": {
+    "asyncawaitauditor": {
+      "command": "asyncawaitauditor-mcp"
+    }
+  }
+}
+```
+
+`.mcp.json` (no install, pinned version via `dnx`, ships with the .NET 10 SDK):
+
+```json
+{
+  "mcpServers": {
+    "asyncawaitauditor": {
+      "command": "dnx",
+      "args": ["AsyncAwaitAuditor.Mcp@0.1.0", "--yes"]
+    }
+  }
+}
+```
+
+Use `"command": "dotnet", "args": ["dnx", "AsyncAwaitAuditor.Mcp@0.1.0", "--yes"]` if `dnx` is not on `PATH`.
+For a local, unpublished package add `"--add-source", "<folder>"` to `args`.
+
+### Option 3: Skill only
+
+Copy `.claude/skills/aspnetcore-async-auditor/` into `~/.claude/skills/` (or extract `aspnetcore-async-auditor.zip` there). No engine: the skill runs on the scanner or Grep tier.
+
+## Build and test
+
+```powershell
+dotnet test AsyncAwaitAuditor.slnx
+dotnet pack src/AsyncAwaitAuditor.Mcp -c Release -o artifacts
+```
+
+`dotnet test` includes `InstalledToolSmokeTests`: it packs the tool, installs it into a temp `--tool-path`, runs it from an unrelated working
+directory over stdio and analyzes the sample solution.
+
+## Publish (maintainers)
+
+Nothing is published yet.
+
+```powershell
+dotnet test AsyncAwaitAuditor.slnx
+dotnet pack src/AsyncAwaitAuditor.Mcp -c Release -o artifacts
+```
+
+Bump `Version` in the csproj and `version` (twice) in `src/AsyncAwaitAuditor.Mcp/.mcp/server.json` together; keep `version` in `.claude-plugin/plugin.json` and `.claude-plugin/marketplace.json` in step for plugin releases. Optional: `mcp-publisher publish`
+for the Official MCP Registry after the package is visible on nuget.org (the `mcp-name` comment above must match `server.json`).
+
+The plugin is distributed from the GitHub repo (`bilalmehrban/AsyncAwaitAuditor`); run `claude plugin validate .` before tagging a release.
+
+## Acknowledgements
+
+- [David Fowler's ASP.NET Core Diagnostic Scenarios](https://github.com/davidfowl/AspNetCoreDiagnosticScenarios) is the primary source for the async/await scenarios and guidance this project's rules are based on. The rules paraphrase the ideas; no text or sample code from that repository is included.
+- [CWM.RoslynNavigator](https://github.com/codewithmukesh/dotnet-agent-kit) (MIT) inspired the MCP conventions used here (error codes, paging fields, response encoding). No code was copied.
+
+## Licence
+
+MIT, Copyright (c) 2026 Bilal Mehrban. See [LICENSE](LICENSE).

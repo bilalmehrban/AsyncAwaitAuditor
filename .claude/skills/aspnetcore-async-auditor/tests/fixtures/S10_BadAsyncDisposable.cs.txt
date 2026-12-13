@@ -1,0 +1,45 @@
+// S10: incorrect IAsyncDisposable implementations and a 'using' over an awaited async-disposable.
+namespace Fixtures.S10;
+
+public sealed class SyncInsideAsyncDispose : IAsyncDisposable {
+    private readonly MemoryStream _stream = new();
+
+    public ValueTask DisposeAsync() {
+        _stream.Dispose();
+        return ValueTask.CompletedTask;
+    }
+}
+
+public sealed class WrongReturnType : IAsyncDisposable {
+    private readonly MemoryStream _stream = new();
+
+    public async Task DisposeAsync() {
+        await _stream.DisposeAsync();
+    }
+
+    ValueTask IAsyncDisposable.DisposeAsync() => new(DisposeAsync());
+}
+
+public sealed class BlockingDispose : IDisposable, IAsyncDisposable {
+    private readonly MemoryStream _stream = new();
+
+    public void Dispose() => DisposeAsync().AsTask().GetAwaiter().GetResult();
+
+    public async ValueTask DisposeAsync() {
+        await _stream.DisposeAsync();
+    }
+}
+
+public interface ITransaction : IAsyncDisposable, IDisposable {
+}
+
+public interface IDatabase {
+    Task<ITransaction> BeginTransactionAsync(CancellationToken cancellationToken);
+}
+
+public sealed class TransferService(IDatabase database) {
+    public async Task TransferAsync(CancellationToken cancellationToken) {
+        using var transaction = await database.BeginTransactionAsync(cancellationToken);
+        await Task.Delay(1, cancellationToken);
+    }
+}

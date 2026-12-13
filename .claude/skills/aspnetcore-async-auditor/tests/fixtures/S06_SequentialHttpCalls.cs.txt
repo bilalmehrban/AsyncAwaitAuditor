@@ -1,0 +1,14 @@
+// S06: three independent outbound HTTP calls awaited one after another (latency = sum, could be max).
+namespace Fixtures.S06;
+
+public record Dashboard(string Profile, string Orders, string Alerts);
+
+public sealed class DashboardService(IHttpClientFactory factory) {
+    public async Task<Dashboard> LoadAsync(string user, CancellationToken cancellationToken) {
+        var client = factory.CreateClient("api");
+        var profile = await client.GetStringAsync($"/profile/{user}", cancellationToken);
+        var orders = await client.GetStringAsync($"/orders/{user}", cancellationToken);
+        var alerts = await client.GetStringAsync($"/alerts/{user}", cancellationToken);
+        return new Dashboard(profile, orders, alerts);
+    }
+}

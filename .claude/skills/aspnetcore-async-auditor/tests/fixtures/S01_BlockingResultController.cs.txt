@@ -1,0 +1,19 @@
+// S01: .Result inside an ASP.NET Core controller (sync-over-async on a request path).
+using Microsoft.AspNetCore.Mvc;
+
+namespace Fixtures.S01;
+
+public record Order(int Id);
+
+public interface IOrderService {
+    Task<Order> GetAsync(int id);
+}
+
+[ApiController]
+public class OrderController(IOrderService service) : ControllerBase {
+    [HttpGet("/orders/{id}")]
+    public IActionResult Get(int id) {
+        var order = service.GetAsync(id).Result;
+        return Ok(order);
+    }
+}

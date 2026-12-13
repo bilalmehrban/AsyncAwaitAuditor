@@ -1,0 +1,35 @@
+using System.ComponentModel;
+using AsyncAwaitAuditor.Contracts;
+using AsyncAwaitAuditor.Roslyn;
+using ModelContextProtocol.Protocol;
+using ModelContextProtocol.Server;
+
+namespace AsyncAwaitAuditor.Mcp;
+
+[McpServerToolType]
+public sealed class AuditTools(SolutionLoader loader, SessionStore sessions)
+{
+    [McpServerTool(Name = "load_solution", ReadOnly = true), Description("Load a .sln/.slnx; returns sessionId and project coverage.")]
+    public Task<CallToolResult> LoadSolution([Description("Absolute path to .sln or .slnx")] string solutionPath, CancellationToken cancellationToken) =>
+        ToolResponse.RunAsync(async token =>
+        {
+            var session = await loader.LoadAsync(solutionPath, token);
+            sessions.Add(session);
+            return session.ToStatus();
+        }, cancellationToken);
+
+    [McpServerTool(Name = "get_solution_status", ReadOnly = true), Description("Project/TFM coverage and load diagnostics for a session.")]
+    public Task<CallToolResult> GetSolutionStatus(string sessionId, CancellationToken cancellationToken) =>
+        ToolResponse.RunAsync(_ => Task.FromResult(sessions.GetFresh(sessionId).ToStatus()), cancellationToken);
+
+    [McpServerTool(Name = "find_blocking_calls", ReadOnly = true), Description("Semantically confirmed .Result, .Wait()/WaitAll/WaitAny and GetAwaiter().GetResult() on tasks (ASYNC001-003).")]
+    public Task<CallToolResult> FindBlockingCalls(
+        string sessionId,
+        [Description("Page size, 1-1000, default 100")] int maxFindings = 100,
+        [Description("Page offset, default 0")] int offset = 0,
+        [Description("Include test projects (informational), default false")] bool includeTestCode = false,
+        CancellationToken cancellationToken = default) =>
+        ToolResponse.RunAsync(
+            token => BlockingCallService.FindAsync(sessions.GetFresh(sessionId), new FindBlockingCallsOptions(maxFindings, offset, includeTestCode), token),
+            cancellationToken);
+}

@@ -1,0 +1,21 @@
+// S04: fire-and-forget started from a scoped service; the closure captures the request-scoped DbContext.
+namespace Fixtures.S04;
+
+public record Audit(string What);
+
+public class AppDbContext {
+    public List<Audit> Audits { get; } = new();
+
+    public Task<int> SaveChangesAsync(CancellationToken cancellationToken = default) => Task.FromResult(0);
+}
+
+// Registered with AddScoped<AuditService>() in the sample app: it dies with the request scope.
+public sealed class AuditService(AppDbContext db) {
+    public void Record(string what) {
+        _ = Task.Run(async () => {
+            await Task.Delay(100);
+            db.Audits.Add(new Audit(what));
+            await db.SaveChangesAsync();
+        });
+    }
+}

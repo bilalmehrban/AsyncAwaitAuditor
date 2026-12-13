@@ -1,0 +1,18 @@
+// S11: Task.Run in a request handler: offloading gains nothing, and one call wraps a trivial expression.
+using Microsoft.AspNetCore.Mvc;
+
+namespace Fixtures.S11;
+
+public interface IImageEncoder {
+    byte[] Encode(byte[] data);
+}
+
+[ApiController]
+public class ThumbnailController(IImageEncoder encoder) : ControllerBase {
+    [HttpPost("/thumb")]
+    public async Task<IActionResult> Create(byte[] data) {
+        var bytes = await Task.Run(() => encoder.Encode(data));
+        var size = await Task.Run(() => data.Length + 1);
+        return File(bytes, size > 0 ? "image/png" : "image/jpeg");
+    }
+}

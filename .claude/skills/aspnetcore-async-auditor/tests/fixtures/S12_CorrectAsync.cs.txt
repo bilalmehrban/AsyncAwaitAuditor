@@ -1,0 +1,113 @@
+// S12: correct async implementation. The scanner must report NOTHING here (except candidates it marks
+// 'likely_safe', i.e. reading .Result of tasks awaited by Task.WhenAll just before).
+using System.Threading.Channels;
+using Microsoft.AspNetCore.Mvc;
+
+namespace Fixtures.S12;
+
+public interface IPriceClient {
+    Task<decimal> GetAsync(string sku, CancellationToken cancellationToken);
+}
+
+public sealed class PriceClient(HttpClient http) : IPriceClient {
+    public Task<decimal> GetAsync(string sku, CancellationToken cancellationToken) => ReadAsync(sku, cancellationToken);
+
+    private async Task<decimal> ReadAsync(string sku, CancellationToken cancellationToken) {
+        var text = await http.GetStringAsync($"/price/{sku}", cancellationToken);
+        return decimal.Parse(text);
+    }
+}
+
+public sealed class PriceService(IPriceClient client, ILogger<PriceService> logger) {
+    private readonly SemaphoreSlim _gate = new(1, 1);
+
+    public async Task<decimal> SumPairAsync(string first, string second, CancellationToken cancellationToken) {
+        var a = client.GetAsync(first, cancellationToken);
+        var b = client.GetAsync(second, cancellationToken);
+        await Task.WhenAll(a, b);
+        return a.Result + b.Result;
+    }
+
+    public async Task<decimal[]> GetManyAsync(IReadOnlyList<string> skus, CancellationToken cancellationToken) {
+        var prices = new decimal[skus.Count];
+        var options = new ParallelOptions { MaxDegreeOfParallelism = 4, CancellationToken = cancellationToken };
+        await Parallel.ForEachAsync(Enumerable.Range(0, skus.Count), options, async (index, token) => {
+            prices[index] = await client.GetAsync(skus[index], token);
+        });
+        return prices;
+    }
+
+    public async Task<decimal> GetSerializedAsync(string sku, CancellationToken cancellationToken) {
+        await _gate.WaitAsync(cancellationToken);
+        try {
+            return await client.GetAsync(sku, cancellationToken);
+        } catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested) {
+            throw;
+        } catch (Exception ex) {
+            logger.LogError(ex, "Price lookup failed for {Sku}", sku);
+            throw;
+        } finally {
+            _gate.Release();
+        }
+    }
+
+    public async Task<decimal> GetWithTimeoutAsync(string sku, CancellationToken cancellationToken) {
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        timeout.CancelAfter(TimeSpan.FromSeconds(5));
+        return await client.GetAsync(sku, timeout.Token);
+    }
+}
+
+[ApiController]
+public class PricesController(PriceService service) : ControllerBase {
+    [HttpGet("/prices/{sku}")]
+    public async Task<IActionResult> Get(string sku, CancellationToken cancellationToken) {
+        var price = await service.GetSerializedAsync(sku, cancellationToken);
+        return Ok(price);
+    }
+}
+
+public sealed record PriceJob(string Sku);
+
+public sealed class PriceJobQueue {
+    private readonly Channel<PriceJob> _channel = Channel.CreateBounded<PriceJob>(100);
+
+    public ValueTask EnqueueAsync(PriceJob job, CancellationToken cancellationToken) => _channel.Writer.WriteAsync(job, cancellationToken);
+
+    public IAsyncEnumerable<PriceJob> ReadAllAsync(CancellationToken cancellationToken) => _channel.Reader.ReadAllAsync(cancellationToken);
+}
+
+public sealed class PriceJobWorker(PriceJobQueue queue, IServiceScopeFactory scopes, ILogger<PriceJobWorker> logger) : BackgroundService {
+    protected override async Task ExecuteAsync(CancellationToken stoppingToken) {
+        await foreach (var job in queue.ReadAllAsync(stoppingToken)) {
+            try {
+                await using var scope = scopes.CreateAsyncScope();
+                var service = scope.ServiceProvider.GetRequiredService<PriceService>();
+                await service.GetSerializedAsync(job.Sku, stoppingToken);
+            } catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested) {
+                break;
+            } catch (Exception ex) {
+                logger.LogError(ex, "Job {Sku} failed", job.Sku);
+            }
+        }
+    }
+}
+
+public sealed class SpoolWriter : IAsyncDisposable {
+    private readonly StreamWriter _writer = new(new MemoryStream());
+
+    public Task WriteAsync(string line, CancellationToken cancellationToken) => _writer.WriteLineAsync(line.AsMemory(), cancellationToken);
+
+    public async ValueTask DisposeAsync() {
+        await _writer.DisposeAsync();
+    }
+}
+
+public sealed class Exporter {
+    public async Task ExportAsync(Stream destination, IReadOnlyList<string> lines, CancellationToken cancellationToken) {
+        await using var writer = new StreamWriter(destination, leaveOpen: true);
+        foreach (var line in lines) {
+            await writer.WriteLineAsync(line.AsMemory(), cancellationToken);
+        }
+    }
+}

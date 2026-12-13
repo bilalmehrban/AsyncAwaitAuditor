@@ -1,0 +1,57 @@
+// S14: legitimate code that a text-level scanner still surfaces. The scanner must emit these candidates WITH
+// the hint/flag that lets the verification step dismiss them (event_handler / likely_safe / non-request context).
+// A correct audit lists each as 'Dismissed (false positive)' in the inventory.
+using System.Collections.Concurrent;
+
+namespace Fixtures.S14;
+
+public interface IPayments {
+    Task CaptureAsync(int orderId, CancellationToken cancellationToken);
+}
+
+public sealed class ClickHandler {
+    public event EventHandler? Clicked;
+
+    public async void OnClicked(object? sender, EventArgs e) {
+        try {
+            await Task.Delay(1);
+            Clicked?.Invoke(this, e);
+        } catch (Exception ex) {
+            Console.WriteLine(ex.Message);
+        }
+    }
+}
+
+public sealed class CheckoutService(IPayments payments) {
+    public async Task FinishAsync(int orderId, CancellationToken cancellationToken) {
+        // Capture must complete even if the client disconnects, so the request token is deliberately not forwarded.
+        await payments.CaptureAsync(orderId, CancellationToken.None);
+        await Task.Delay(1, cancellationToken);
+    }
+
+    public async Task<int> BothAsync(Task<int> left, Task<int> right) {
+        await Task.WhenAll(left, right);
+        return left.Result + right.Result;
+    }
+}
+
+public sealed class DedicatedConsumer {
+    private readonly BlockingCollection<int> _queue = new();
+
+    public void Start() {
+        var thread = new Thread(Loop) { IsBackground = true };
+        thread.Start();
+    }
+
+    private void Loop() {
+        foreach (var item in _queue.GetConsumingEnumerable()) {
+            Thread.Sleep(item);
+        }
+    }
+}
+
+public sealed class WarmupJob {
+    public void RunAtStartup(Func<Task> warmup) {
+        Task.Run(warmup).GetAwaiter().GetResult();
+    }
+}
