@@ -1,6 +1,6 @@
 {
   "name": "asyncawaitauditor",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "description": "Evidence-based async/await auditor for .NET and ASP.NET Core: a Claude skill plus the AsyncAwaitAuditor Roslyn MCP server, with scanner and grep fallbacks.",
   "author": { "name": "Bilal Mehrban" },
   "homepage": "https://github.com/bilalmehrban/AsyncAwaitAuditor",

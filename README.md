@@ -21,6 +21,9 @@ The skill uses the best engine available and degrades without stopping: **1.** t
 | `load_solution` | Load a `.sln`/`.slnx`; returns `sessionId`, project/TFM coverage, load diagnostics |
 | `get_solution_status` | Coverage and diagnostics for a session |
 | `find_blocking_calls` | Semantically confirmed `.Result`, `.Wait()`/`WaitAll`/`WaitAny`, `GetAwaiter().GetResult()` (ASYNC001-003) |
+| `find_task_disposition_issues` | Async void, dropped tasks, fire-and-forget, async lambdas over void delegates, `TaskCompletionSource` without `RunContinuationsAsynchronously` (ASYNC004/005/016/020/021/025) |
+| `trace_cancellation_flow` | Token not forwarded, request cancellation dropped, `None`/`default` token, undisposed `CancellationTokenSource`, un-cancelled `WhenAny` delay timer (ASYNC006/007/015/026) |
+| `run_async_audit` | Any mix of profiles (`Blocking`, `TaskConsumption`, `Cancellation`, `Lifetime`, `Io`); adds `HttpClient` per call, sync body/stream reads, detached `HttpContext`/`DbContext` capture, task outliving `using`, `SemaphoreSlim` without `finally` (ASYNC008/009/032/034/036/037/043) |
 
 ## Install
 
@@ -59,7 +62,7 @@ dotnet tool uninstall --global AsyncAwaitAuditor.Mcp
 Run without installing (needs the .NET 10 SDK):
 
 ```powershell
-dnx AsyncAwaitAuditor.Mcp@0.1.1 --yes
+dnx AsyncAwaitAuditor.Mcp@0.2.0 --yes
 ```
 
 Install from a local package folder (for example one produced by `dotnet pack ... -o artifacts`):
@@ -87,13 +90,13 @@ dotnet tool install --global AsyncAwaitAuditor.Mcp --add-source <folder>
   "mcpServers": {
     "asyncawaitauditor": {
       "command": "dnx",
-      "args": ["AsyncAwaitAuditor.Mcp@0.1.1", "--yes"]
+      "args": ["AsyncAwaitAuditor.Mcp@0.2.0", "--yes"]
     }
   }
 }
 ```
 
-Use `"command": "dotnet", "args": ["dnx", "AsyncAwaitAuditor.Mcp@0.1.1", "--yes"]` if `dnx` is not on `PATH`.
+Use `"command": "dotnet", "args": ["dnx", "AsyncAwaitAuditor.Mcp@0.2.0", "--yes"]` if `dnx` is not on `PATH`.
 For a local, unpublished package add `"--add-source", "<folder>"` to `args`.
 
 ### Option 3: Skill only
