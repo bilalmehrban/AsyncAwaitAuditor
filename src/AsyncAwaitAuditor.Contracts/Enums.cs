@@ -33,5 +33,6 @@ public enum AuditProfile
     Blocking,
     TaskConsumption,
     Cancellation,
+    Lifetime,
     Io,
 }

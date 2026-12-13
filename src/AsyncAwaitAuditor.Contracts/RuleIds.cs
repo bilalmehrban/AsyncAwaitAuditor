@@ -10,11 +10,15 @@ public static class RuleIds
     public const string MissingCancellationForwarding = "ASYNC006";
     public const string RequestCancellationDropped = "ASYNC007";
     public const string CancellationTokenReplaced = "ASYNC015";
+    public const string DetachedScopedCapture = "ASYNC008";
+    public const string OperationOutlivesResource = "ASYNC009";
     public const string FireAndForget = "ASYNC016";
     public const string AggregateNotObserved = "ASYNC020";
     public const string AsyncLambdaVoidDelegate = "ASYNC021";
     public const string TaskCompletionSourceInline = "ASYNC025";
     public const string CancellationSourceLeak = "ASYNC026";
+    public const string HttpContextCapture = "ASYNC034";
+    public const string SemaphoreNotReleasedInFinally = "ASYNC037";
     public const string SyncBodyAccess = "ASYNC032";
     public const string HttpClientMisuse = "ASYNC036";
     public const string SyncIo = "ASYNC043";

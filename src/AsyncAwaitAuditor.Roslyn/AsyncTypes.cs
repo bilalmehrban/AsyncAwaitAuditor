@@ -10,6 +10,9 @@ public sealed class AsyncTypes
 {
     private const string HttpRequestMetadataName = "Microsoft.AspNetCore.Http.HttpRequest";
     private const string ControllerBaseMetadataName = "Microsoft.AspNetCore.Mvc.ControllerBase";
+    private const string HttpContextMetadataName = "Microsoft.AspNetCore.Http.HttpContext";
+    private const string HttpResponseMetadataName = "Microsoft.AspNetCore.Http.HttpResponse";
+    private const string DbContextMetadataName = "Microsoft.EntityFrameworkCore.DbContext";
     private const string NewtonsoftSerializerMetadataName = "Newtonsoft.Json.JsonSerializer";
     private const string NewtonsoftJsonReaderMetadataName = "Newtonsoft.Json.JsonReader";
 
@@ -39,6 +42,10 @@ public sealed class AsyncTypes
         TaskCompletionSources = [ResolveType(typeof(TaskCompletionSource)), ResolveType(typeof(TaskCompletionSource<>))];
         TaskCreationOptions = ResolveType(typeof(TaskCreationOptions));
         ControllerBase = Resolve(ControllerBaseMetadataName);
+        SemaphoreSlim = ResolveType(typeof(SemaphoreSlim));
+        ThreadPool = ResolveType(typeof(ThreadPool));
+        RequestScopedTypes = [Resolve(HttpContextMetadataName), Resolve(HttpRequestMetadataName), Resolve(HttpResponseMetadataName)];
+        DbContext = Resolve(DbContextMetadataName);
         EventArgs = ResolveType(typeof(EventArgs));
         HttpClient = ResolveType(typeof(HttpClient));
         HttpMessageHandler = ResolveType(typeof(HttpMessageHandler));
@@ -69,6 +76,14 @@ public sealed class AsyncTypes
     public INamedTypeSymbol? TaskCreationOptions { get; }
 
     public INamedTypeSymbol? ControllerBase { get; }
+
+    public INamedTypeSymbol? SemaphoreSlim { get; }
+
+    public INamedTypeSymbol? ThreadPool { get; }
+
+    public INamedTypeSymbol?[] RequestScopedTypes { get; }
+
+    public INamedTypeSymbol? DbContext { get; }
 
     public INamedTypeSymbol? EventArgs { get; }
 

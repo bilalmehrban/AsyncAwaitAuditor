@@ -7,7 +7,7 @@ public static class AuditEngine
 {
     private static readonly string[] GeneratedFileSuffixes = [".g.cs", ".generated.cs", ".designer.cs"];
 
-    private static readonly IRulePack[] Packs = [new BlockingRulePack(), new TaskConsumptionRulePack(), new CancellationRulePack(), new IoRulePack()];
+    private static readonly IRulePack[] Packs = [new BlockingRulePack(), new TaskConsumptionRulePack(), new CancellationRulePack(), new LifetimeRulePack(), new IoRulePack()];
 
     public static async Task<IReadOnlyList<Finding>> AnalyzeAsync(Compilation compilation, string rootDirectory, IReadOnlyCollection<AuditProfile> profiles, bool includeTestCode, CancellationToken cancellationToken)
     {

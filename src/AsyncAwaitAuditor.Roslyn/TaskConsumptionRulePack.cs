@@ -177,7 +177,7 @@ public sealed class TaskConsumptionRulePack : IRulePack
 
     private static bool Is(INamedTypeSymbol? expected, INamedTypeSymbol type) => AsyncTypes.Is(expected, type);
 
-    private static bool IsValueDropped(TreeContext context, InvocationExpressionSyntax invocation)
+    internal static bool IsValueDropped(TreeContext context, InvocationExpressionSyntax invocation)
     {
         SyntaxNode node = invocation;
         if (node.Parent is ConditionalAccessExpressionSyntax access && access.WhenNotNull == node)

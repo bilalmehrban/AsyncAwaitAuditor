@@ -37,4 +37,12 @@ public static class RuleCatalog
     public static RuleInfo TaskCompletionSourceInline { get; } = new(RuleIds.TaskCompletionSourceInline, "TaskCompletionSource without RunContinuationsAsynchronously", Severity.Medium, "Pass TaskCreationOptions.RunContinuationsAsynchronously so continuations do not run inline on the completing thread.");
 
     public static RuleInfo CancellationSourceLeak { get; } = new(RuleIds.CancellationSourceLeak, "CancellationTokenSource or delay timer not released", Severity.Medium, "Dispose the CancellationTokenSource (using), and cancel the Task.Delay timer with a token when it loses a WhenAny race.");
+
+    public static RuleInfo DetachedScopedCapture { get; } = new(RuleIds.DetachedScopedCapture, "Detached work captures scoped dependency", Severity.High, "Create a new DI scope inside the background work (IServiceScopeFactory) instead of capturing the request-scoped instance.");
+
+    public static RuleInfo OperationOutlivesResource { get; } = new(RuleIds.OperationOutlivesResource, "Operation outlives resource scope", Severity.High, "Make the method async and await the operation inside the using, or transfer ownership of the resource to the task.");
+
+    public static RuleInfo HttpContextCapture { get; } = new(RuleIds.HttpContextCapture, "HttpContext captured beyond request scope", Severity.High, "Copy the values needed (user id, headers) before starting the detached work; HttpContext is invalid after the request completes.");
+
+    public static RuleInfo SemaphoreNotReleasedInFinally { get; } = new(RuleIds.SemaphoreNotReleasedInFinally, "SemaphoreSlim not released in finally", Severity.High, "Wrap the guarded section in try/finally and call Release in the finally block.");
 }
