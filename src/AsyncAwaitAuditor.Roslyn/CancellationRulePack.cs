@@ -36,17 +36,21 @@ public sealed class CancellationRulePack : IRulePack
             yield break;
         }
 
-        if (IsDelayRacedByWhenAny(context, invocation, method))
+        foreach (var delay in LeakedDelays(context, invocation, method))
         {
-            yield return context.Report(RuleCatalog.CancellationSourceLeak, invocation, "Task.Delay timer is not cancelled when the other task wins the WhenAny race; it keeps running until it elapses.");
+            yield return context.Report(RuleCatalog.CancellationSourceLeak, delay, "Task.Delay timer (and its token registration) is not cancelled when the other task wins the WhenAny race; it lives until it elapses or the passed token fires.");
         }
 
         var inScope = TokenInScope(context, invocation);
-        foreach (var argument in invocation.ArgumentList.Arguments.Where(argument => IsNoneOrDefaultToken(context, argument.Expression)))
+        foreach (var argument in invocation.ArgumentList.Arguments.Where(argument => IsNoneOrDefaultToken(context, argument.Expression) && !HasExplanatoryComment(argument)))
         {
-            if (inScope is not null && !HasExplanatoryComment(argument))
+            if (inScope is not null)
             {
                 yield return context.Report(RuleCatalog.CancellationTokenReplaced, argument, $"'{inScope}' is in scope but CancellationToken.None/default is passed to {method.Name}.");
+            }
+            else if (InRequestScopedClass(context, invocation))
+            {
+                yield return context.Report(RuleCatalog.RequestCancellationDropped, argument, $"CancellationToken.None is passed to {method.Name} inside a controller; HttpContext.RequestAborted is available.", Confidence.Medium);
             }
         }
 
@@ -124,13 +128,58 @@ public sealed class CancellationRulePack : IRulePack
             && candidate.Parameters.Take(shape.Length).Zip(shape).All(pair => SymbolEqualityComparer.Default.Equals(pair.First.Type, pair.Second.Type)));
     }
 
-    private static bool IsDelayRacedByWhenAny(TreeContext context, InvocationExpressionSyntax invocation, IMethodSymbol method) =>
-        method is { Name: nameof(Task.Delay) }
-        && AsyncTypes.Is(context.Types.Task, method.ContainingType)
-        && !HasTokenArgument(context, invocation)
-        && invocation.Ancestors().OfType<InvocationExpressionSyntax>().FirstOrDefault() is { } outer
-        && context.Model.GetSymbolInfo(outer).Symbol is IMethodSymbol { Name: nameof(Task.WhenAny) } whenAny
-        && AsyncTypes.Is(context.Types.Task, whenAny.ContainingType);
+    private static bool InRequestScopedClass(TreeContext context, SyntaxNode node) =>
+        node.Ancestors().OfType<TypeDeclarationSyntax>().FirstOrDefault() is { } type
+        && AsyncTypes.DerivesFrom(context.Model.GetDeclaredSymbol(type), context.Types.ControllerBase);
+
+    // Safe only when the delay is cancelled through a local CancellationTokenSource that the method cancels; a caller-supplied token keeps the timer alive.
+    private static IEnumerable<InvocationExpressionSyntax> LeakedDelays(TreeContext context, InvocationExpressionSyntax invocation, IMethodSymbol method)
+    {
+        if (method is not { Name: nameof(Task.WhenAny) } || !AsyncTypes.Is(context.Types.Task, method.ContainingType))
+        {
+            yield break;
+        }
+
+        var body = invocation.Ancestors().FirstOrDefault(node => node is BaseMethodDeclarationSyntax or AnonymousFunctionExpressionSyntax or LocalFunctionStatementSyntax);
+        foreach (var delay in invocation.ArgumentList.Arguments.Select(argument => DelayOf(context, argument.Expression)).OfType<InvocationExpressionSyntax>())
+        {
+            if (!IsCancelledByLocalSource(context, delay, body))
+            {
+                yield return delay;
+            }
+        }
+    }
+
+    private static InvocationExpressionSyntax? DelayOf(TreeContext context, ExpressionSyntax expression)
+    {
+        if (expression is IdentifierNameSyntax
+            && context.Model.GetSymbolInfo(expression).Symbol is ILocalSymbol { DeclaringSyntaxReferences: [{ } reference] }
+            && reference.GetSyntax() is VariableDeclaratorSyntax { Initializer.Value: { } initializer })
+        {
+            expression = initializer;
+        }
+
+        return expression is InvocationExpressionSyntax call
+            && context.Model.GetSymbolInfo(call).Symbol is IMethodSymbol { Name: nameof(Task.Delay) } delay
+            && AsyncTypes.Is(context.Types.Task, delay.ContainingType)
+                ? call
+                : null;
+    }
+
+    private static bool IsCancelledByLocalSource(TreeContext context, InvocationExpressionSyntax delay, SyntaxNode? body)
+    {
+        var tokenArgument = delay.ArgumentList.Arguments.Select(argument => argument.Expression).FirstOrDefault(expression => AsyncTypes.Is(context.Types.CancellationToken, context.Model.GetTypeInfo(expression).Type));
+        if (tokenArgument is not MemberAccessExpressionSyntax { Name.Identifier.ValueText: nameof(CancellationTokenSource.Token), Expression: { } source }
+            || context.Model.GetSymbolInfo(source).Symbol is not ILocalSymbol local
+            || body is null)
+        {
+            return false;
+        }
+
+        return body.DescendantNodes().OfType<InvocationExpressionSyntax>().Any(call =>
+            call.Expression is MemberAccessExpressionSyntax { Name.Identifier.ValueText: nameof(CancellationTokenSource.Cancel) or nameof(CancellationTokenSource.CancelAsync) } access
+            && SymbolEqualityComparer.Default.Equals(context.Model.GetSymbolInfo(access.Expression).Symbol, local));
+    }
 
     private static IEnumerable<Finding> AnalyzeSourceLeak(TreeContext context, VariableDeclaratorSyntax declarator)
     {

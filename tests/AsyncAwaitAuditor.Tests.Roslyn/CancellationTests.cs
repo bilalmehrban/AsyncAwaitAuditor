@@ -15,6 +15,8 @@ public class CancellationTests
         }
         """;
 
+    private static readonly int HeaderLines = Header.Count(character => character == '\n') + 1;
+
     private static Task<IReadOnlyList<Finding>> RunAsync(string body, AuditProfile profile = AuditProfile.Cancellation) =>
         TestCompilation.AnalyzeAsync(profile, Header + "\n" + body);
 
@@ -138,23 +140,49 @@ public class CancellationTests
     }
 
     [Fact]
-    public async Task WhenAnyWithUncancelledDelay_IsAsync026()
+    public async Task WhenAnyDelay_FlaggedUnlessCancelledThroughLocalSource()
     {
         var findings = await RunAsync("""
             public class C
             {
-                public async Task A(Task work, CancellationToken ct)
+                public async Task NoToken(Task work) { var d = Task.Delay(100); await Task.WhenAny(work, d); }
+                public async Task CallerToken(Task work, CancellationToken ct) { var d = Task.Delay(-1, ct); await Task.WhenAny(work, d); }
+                public async Task Direct(Task work) { await Task.WhenAny(work, Task.Delay(100)); }
+                public async Task NeverCancelled(Task work) { using var cts = new CancellationTokenSource(); await Task.WhenAny(work, Task.Delay(100, cts.Token)); }
+                public async Task Cancelled(Task work)
                 {
-                    await Task.WhenAny(work, Task.Delay(100));
-                    await Task.WhenAny(work, Task.Delay(100, ct));
-                    await Task.Delay(100, ct);
+                    using var cts = new CancellationTokenSource();
+                    var d = Task.Delay(100, cts.Token);
+                    if (await Task.WhenAny(work, d) == work) { cts.Cancel(); }
                 }
+
+                public async Task NotRaced(CancellationToken ct) { await Task.Delay(100, ct); }
             }
             """);
 
-        var leak = Assert.Single(findings, finding => finding.RuleId == RuleIds.CancellationSourceLeak);
-        Assert.Contains("WhenAny", leak.Evidence.Reason);
-        Assert.Equal(RuleIds.MissingCancellationForwarding, Assert.Single(findings, finding => finding.RuleId != RuleIds.CancellationSourceLeak).RuleId);
+        var leaks = findings.Where(finding => finding.RuleId == RuleIds.CancellationSourceLeak).ToList();
+        Assert.Equal([3, 4, 5, 6], leaks.Select(finding => finding.Location.StartLine - HeaderLines).ToArray());
+    }
+
+    [Fact]
+    public async Task NoneTokenInsideController_IsAsync007MediumConfidence_ButNotOutsideOrWhenCommented()
+    {
+        var findings = await RunAsync("""
+            public class Api : ControllerBase
+            {
+                private async Task Echo(IClient c) { await c.GetAsync("x", CancellationToken.None); }
+                private async Task Commented(IClient c)
+                {
+                    // Cleanup must finish after the client leaves.
+                    await c.GetAsync("x", CancellationToken.None);
+                }
+            }
+            public class Plain { public async Task Echo(IClient c) { await c.GetAsync("x", CancellationToken.None); } }
+            """);
+
+        var finding = Assert.Single(findings);
+        Assert.Equal(RuleIds.RequestCancellationDropped, finding.RuleId);
+        Assert.Equal(Confidence.Medium, finding.Confidence);
     }
 
     [Fact]
