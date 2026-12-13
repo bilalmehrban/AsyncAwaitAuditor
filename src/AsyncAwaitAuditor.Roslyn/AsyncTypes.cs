@@ -1,5 +1,6 @@
 using System.Runtime.CompilerServices;
 using System.Text.Json;
+using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.CodeAnalysis;
 
@@ -8,6 +9,7 @@ namespace AsyncAwaitAuditor.Roslyn;
 public sealed class AsyncTypes
 {
     private const string HttpRequestMetadataName = "Microsoft.AspNetCore.Http.HttpRequest";
+    private const string ControllerBaseMetadataName = "Microsoft.AspNetCore.Mvc.ControllerBase";
     private const string NewtonsoftSerializerMetadataName = "Newtonsoft.Json.JsonSerializer";
     private const string NewtonsoftJsonReaderMetadataName = "Newtonsoft.Json.JsonReader";
 
@@ -32,6 +34,11 @@ public sealed class AsyncTypes
             ResolveType(typeof(ConfiguredValueTaskAwaitable.ConfiguredValueTaskAwaiter)),
             ResolveType(typeof(ConfiguredValueTaskAwaitable<>.ConfiguredValueTaskAwaiter)),
         ];
+        CancellationToken = ResolveType(typeof(CancellationToken));
+        CancellationTokenSource = ResolveType(typeof(CancellationTokenSource));
+        TaskCompletionSources = [ResolveType(typeof(TaskCompletionSource)), ResolveType(typeof(TaskCompletionSource<>))];
+        TaskCreationOptions = ResolveType(typeof(TaskCreationOptions));
+        ControllerBase = Resolve(ControllerBaseMetadataName);
         EventArgs = ResolveType(typeof(EventArgs));
         HttpClient = ResolveType(typeof(HttpClient));
         HttpMessageHandler = ResolveType(typeof(HttpMessageHandler));
@@ -52,6 +59,16 @@ public sealed class AsyncTypes
     public INamedTypeSymbol?[] TaskTypes { get; }
 
     public INamedTypeSymbol?[] AwaiterTypes { get; }
+
+    public INamedTypeSymbol? CancellationToken { get; }
+
+    public INamedTypeSymbol? CancellationTokenSource { get; }
+
+    public INamedTypeSymbol?[] TaskCompletionSources { get; }
+
+    public INamedTypeSymbol? TaskCreationOptions { get; }
+
+    public INamedTypeSymbol? ControllerBase { get; }
 
     public INamedTypeSymbol? EventArgs { get; }
 

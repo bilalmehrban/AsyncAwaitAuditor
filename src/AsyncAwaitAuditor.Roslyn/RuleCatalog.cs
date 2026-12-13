@@ -27,4 +27,14 @@ public static class RuleCatalog
     public static RuleInfo HttpClientMisuse { get; } = new(RuleIds.HttpClientMisuse, "HttpClient created per call", Severity.Medium, "Use IHttpClientFactory (or one shared/static HttpClient) instead of creating a client per call.");
 
     public static RuleInfo SyncIo { get; } = new(RuleIds.SyncIo, "Synchronous I/O over a network stream", Severity.Medium, "Use the asynchronous read/deserialize APIs (for example JsonSerializer.DeserializeAsync) over the stream.");
+
+    public static RuleInfo MissingCancellationForwarding { get; } = new(RuleIds.MissingCancellationForwarding, "Missing cancellation forwarding", Severity.Medium, "Pass the available CancellationToken to the downstream call.");
+
+    public static RuleInfo RequestCancellationDropped { get; } = new(RuleIds.RequestCancellationDropped, "Request cancellation dropped", Severity.High, "Accept a CancellationToken parameter on the action (model-bound to RequestAborted) and pass it to the downstream call.");
+
+    public static RuleInfo CancellationTokenReplaced { get; } = new(RuleIds.CancellationTokenReplaced, "Cancellation token replaced or reset", Severity.Medium, "Forward the in-scope CancellationToken instead of None/default.");
+
+    public static RuleInfo TaskCompletionSourceInline { get; } = new(RuleIds.TaskCompletionSourceInline, "TaskCompletionSource without RunContinuationsAsynchronously", Severity.Medium, "Pass TaskCreationOptions.RunContinuationsAsynchronously so continuations do not run inline on the completing thread.");
+
+    public static RuleInfo CancellationSourceLeak { get; } = new(RuleIds.CancellationSourceLeak, "CancellationTokenSource or delay timer not released", Severity.Medium, "Dispose the CancellationTokenSource (using), and cancel the Task.Delay timer with a token when it loses a WhenAny race.");
 }

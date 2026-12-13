@@ -30,7 +30,7 @@ public sealed class McpServerTests : IAsyncLifetime
     {
         var tools = await client.ListToolsAsync();
 
-        Assert.Equal(["find_blocking_calls", "find_task_disposition_issues", "get_solution_status", "load_solution", "run_async_audit"], tools.Select(tool => tool.Name).Order());
+        Assert.Equal(["find_blocking_calls", "find_task_disposition_issues", "get_solution_status", "load_solution", "run_async_audit", "trace_cancellation_flow"], tools.Select(tool => tool.Name).Order());
         var size = JsonSerializer.Serialize(tools.Select(tool => tool.ProtocolTool)).Length;
         Assert.True(size < ToolDefinitionBudgetBytes, $"Tool definitions are {size} bytes; budget is {ToolDefinitionBudgetBytes}.");
     }

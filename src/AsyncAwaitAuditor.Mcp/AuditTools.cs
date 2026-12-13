@@ -31,7 +31,7 @@ public sealed class AuditTools(SolutionLoader loader, SessionStore sessions)
         CancellationToken cancellationToken = default) =>
         FindAsync(sessionId, [AuditProfile.Blocking], maxFindings, offset, includeTestCode, cancellationToken);
 
-    [McpServerTool(Name = "find_task_disposition_issues", ReadOnly = true), Description("Task consumption defects: async void (ASYNC005), dropped tasks (004), fire-and-forget (016), unobserved WhenAll/WhenAny (020), async lambdas over void delegates (021).")]
+    [McpServerTool(Name = "find_task_disposition_issues", ReadOnly = true), Description("Task consumption defects: async void (ASYNC005), dropped tasks (004), fire-and-forget (016), unobserved WhenAll/WhenAny (020), async lambdas over void delegates (021), TaskCompletionSource without RunContinuationsAsynchronously (025).")]
     public Task<CallToolResult> FindTaskDispositionIssues(
         string sessionId,
         int maxFindings = 100,
@@ -40,7 +40,16 @@ public sealed class AuditTools(SolutionLoader loader, SessionStore sessions)
         CancellationToken cancellationToken = default) =>
         FindAsync(sessionId, [AuditProfile.TaskConsumption], maxFindings, offset, includeTestCode, cancellationToken);
 
-    [McpServerTool(Name = "run_async_audit", ReadOnly = true), Description("Run selected rule profiles and return one paged findings list. Profiles: Blocking, TaskConsumption, Io (HttpClient per call ASYNC036, sync stream reads 032/043). Default: all.")]
+    [McpServerTool(Name = "trace_cancellation_flow", ReadOnly = true), Description("Cancellation defects: token not forwarded (ASYNC006), request cancellation dropped (007), None/default token (015), undisposed CancellationTokenSource or un-cancelled WhenAny Delay timer (026).")]
+    public Task<CallToolResult> TraceCancellationFlow(
+        string sessionId,
+        int maxFindings = 100,
+        int offset = 0,
+        bool includeTestCode = false,
+        CancellationToken cancellationToken = default) =>
+        FindAsync(sessionId, [AuditProfile.Cancellation], maxFindings, offset, includeTestCode, cancellationToken);
+
+    [McpServerTool(Name = "run_async_audit", ReadOnly = true), Description("Run selected rule profiles and return one paged findings list. Profiles: Blocking, TaskConsumption, Cancellation, Io (HttpClient per call ASYNC036, sync stream reads 032/043). Default: all.")]
     public Task<CallToolResult> RunAsyncAudit(
         string sessionId,
         string[]? profiles = null,

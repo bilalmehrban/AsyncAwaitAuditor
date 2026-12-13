@@ -19,6 +19,7 @@ public sealed class TaskConsumptionRulePack : IRulePack
                 MethodDeclarationSyntax or LocalFunctionStatementSyntax => AsyncVoid(context, node),
                 AnonymousFunctionExpressionSyntax lambda => AsyncLambdaOverVoidDelegate(context, lambda),
                 InvocationExpressionSyntax invocation => DroppedCall(context, invocation),
+                BaseObjectCreationExpressionSyntax creation => InlineContinuationSource(context, creation),
                 AssignmentExpressionSyntax assignment => DiscardedAssignment(context, assignment),
                 VariableDeclaratorSyntax declarator => UnusedTaskLocal(context, declarator),
                 _ => null,
@@ -28,6 +29,20 @@ public sealed class TaskConsumptionRulePack : IRulePack
                 yield return finding;
             }
         }
+    }
+
+    private static Finding? InlineContinuationSource(TreeContext context, BaseObjectCreationExpressionSyntax creation)
+    {
+        if (!AsyncTypes.IsAny(context.Types.TaskCompletionSources, context.Model.GetTypeInfo(creation).Type as INamedTypeSymbol))
+        {
+            return null;
+        }
+
+        var options = creation.ArgumentList?.Arguments
+            .Select(argument => argument.Expression)
+            .FirstOrDefault(expression => AsyncTypes.Is(context.Types.TaskCreationOptions, context.Model.GetTypeInfo(expression).Type));
+        var flagged = options is null || (context.Model.GetConstantValue(options) is { HasValue: true, Value: { } value } && (Convert.ToInt32(value) & (int)TaskCreationOptions.RunContinuationsAsynchronously) == 0);
+        return flagged ? context.Report(RuleCatalog.TaskCompletionSourceInline, creation, "Continuations of this task run synchronously on the thread that completes it, which can stall that thread or cause re-entrancy.") : null;
     }
 
     private static Finding? AsyncVoid(TreeContext context, SyntaxNode node)

@@ -32,5 +32,6 @@ public enum AuditProfile
 {
     Blocking,
     TaskConsumption,
+    Cancellation,
     Io,
 }
