@@ -14,6 +14,8 @@ The skill uses the best engine available and degrades without stopping: **1.** t
 
 ## Tools
 
+> **Security:** `load_solution` evaluates the solution with MSBuild and loads its analyzers, which can execute code from the project files. Only load solutions you trust. Analysis never edits them.
+
 | Tool | Purpose |
 |---|---|
 | `load_solution` | Load a `.sln`/`.slnx`; returns `sessionId`, project/TFM coverage, load diagnostics |

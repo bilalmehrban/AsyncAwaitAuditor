@@ -9,7 +9,7 @@ namespace AsyncAwaitAuditor.Mcp;
 [McpServerToolType]
 public sealed class AuditTools(SolutionLoader loader, SessionStore sessions)
 {
-    [McpServerTool(Name = "load_solution", ReadOnly = true), Description("Load a .sln/.slnx; returns sessionId and project coverage.")]
+    [McpServerTool(Name = "load_solution"), Description("Load a .sln/.slnx; returns sessionId and project coverage. Runs the solution's MSBuild logic and analyzers: only load trusted code.")]
     public Task<CallToolResult> LoadSolution([Description("Absolute path to .sln or .slnx")] string solutionPath, CancellationToken cancellationToken) =>
         ToolResponse.RunAsync(async token =>
         {
