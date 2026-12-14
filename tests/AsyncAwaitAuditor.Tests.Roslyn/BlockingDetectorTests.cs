@@ -16,6 +16,16 @@ public class BlockingDetectorTests
     }
 
     [Fact]
+    public async Task NameofOfBlockingMember_IsNotFlagged()
+    {
+        const string source = """
+            public static class C { public static string M() => nameof(Task<int>.Result) + nameof(Task.Wait); }
+            """;
+
+        Assert.Empty(await TestCompilation.DetectAsync(source));
+    }
+
+    [Fact]
     public async Task ConfiguredAwaiterGetResult_IsAsync003()
     {
         const string source = "public static class C { public static void M(Task t) => t.ConfigureAwait(false).GetAwaiter().GetResult(); }";

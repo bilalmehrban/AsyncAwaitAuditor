@@ -12,6 +12,7 @@ public sealed class AsyncTypes
     private const string ControllerBaseMetadataName = "Microsoft.AspNetCore.Mvc.ControllerBase";
     private const string HttpContextMetadataName = "Microsoft.AspNetCore.Http.HttpContext";
     private const string HttpResponseMetadataName = "Microsoft.AspNetCore.Http.HttpResponse";
+    private const string HttpContextAccessorMetadataName = "Microsoft.AspNetCore.Http.IHttpContextAccessor";
     private const string DbContextMetadataName = "Microsoft.EntityFrameworkCore.DbContext";
     private const string NewtonsoftSerializerMetadataName = "Newtonsoft.Json.JsonSerializer";
     private const string NewtonsoftJsonReaderMetadataName = "Newtonsoft.Json.JsonReader";
@@ -46,6 +47,20 @@ public sealed class AsyncTypes
         ThreadPool = ResolveType(typeof(ThreadPool));
         RequestScopedTypes = [Resolve(HttpContextMetadataName), Resolve(HttpRequestMetadataName), Resolve(HttpResponseMetadataName)];
         DbContext = Resolve(DbContextMetadataName);
+        HttpContextAccessor = Resolve(HttpContextAccessorMetadataName);
+        Disposables = [ResolveType(typeof(IDisposable)), ResolveType(typeof(IAsyncDisposable))];
+        HttpResponseMessage = ResolveType(typeof(HttpResponseMessage));
+        CancellationTokenRegistration = ResolveType(typeof(CancellationTokenRegistration));
+        DisposalIsNoOp =
+        [
+            ResolveType(typeof(MemoryStream)),
+            ResolveType(typeof(StringReader)),
+            ResolveType(typeof(StringWriter)),
+            ResolveType(typeof(CancellationTokenSource)),
+            ResolveType(typeof(HttpClient)),
+            ResolveType(typeof(SemaphoreSlim)),
+            ..TaskTypes,
+        ];
         EventArgs = ResolveType(typeof(EventArgs));
         HttpClient = ResolveType(typeof(HttpClient));
         HttpMessageHandler = ResolveType(typeof(HttpMessageHandler));
@@ -84,6 +99,17 @@ public sealed class AsyncTypes
     public INamedTypeSymbol?[] RequestScopedTypes { get; }
 
     public INamedTypeSymbol? DbContext { get; }
+
+    public INamedTypeSymbol? HttpContextAccessor { get; }
+
+    public INamedTypeSymbol?[] Disposables { get; }
+
+    public INamedTypeSymbol? HttpResponseMessage { get; }
+
+    public INamedTypeSymbol? CancellationTokenRegistration { get; }
+
+    // Types whose Dispose is a no-op, owned elsewhere (CTS has ASYNC026, HttpClient has ASYNC036) or conventionally left to the GC.
+    public INamedTypeSymbol?[] DisposalIsNoOp { get; }
 
     public INamedTypeSymbol? EventArgs { get; }
 

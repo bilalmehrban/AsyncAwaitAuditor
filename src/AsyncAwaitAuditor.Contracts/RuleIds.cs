@@ -19,6 +19,7 @@ public static class RuleIds
     public const string CancellationSourceLeak = "ASYNC026";
     public const string HttpContextCapture = "ASYNC034";
     public const string SemaphoreNotReleasedInFinally = "ASYNC037";
+    public const string DisposableLeak = "ASYNC041";
     public const string SyncBodyAccess = "ASYNC032";
     public const string HttpClientMisuse = "ASYNC036";
     public const string SyncIo = "ASYNC043";

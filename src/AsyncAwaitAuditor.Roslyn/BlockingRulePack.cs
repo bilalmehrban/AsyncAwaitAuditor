@@ -22,12 +22,17 @@ public sealed class BlockingRulePack : IRulePack
     {
         foreach (var name in context.Root.DescendantNodes().OfType<IdentifierNameSyntax>().Where(name => CandidateNames.Contains(name.Identifier.ValueText)))
         {
-            if (Classify(context.Types, context.Model.GetSymbolInfo(name).Symbol) is { } rule && !IsCompletedBefore(context, name, rule))
+            if (!IsInsideNameof(context, name) && Classify(context.Types, context.Model.GetSymbolInfo(name).Symbol) is { } rule && !IsCompletedBefore(context, name, rule))
             {
                 yield return context.Report(rule, ExpressionOf(name), ReasonFor(rule));
             }
         }
     }
+
+    // nameof(Task.Result) names the member; it never executes a blocking call.
+    private static bool IsInsideNameof(TreeContext context, SyntaxNode node) =>
+        node.Ancestors().OfType<InvocationExpressionSyntax>().Any(invocation =>
+            invocation.Expression is IdentifierNameSyntax { Identifier.Text: "nameof" } && context.Model.GetSymbolInfo(invocation).Symbol is null && context.Model.GetConstantValue(invocation).HasValue);
 
     private static RuleInfo? Classify(AsyncTypes types, ISymbol? symbol) => symbol switch
     {

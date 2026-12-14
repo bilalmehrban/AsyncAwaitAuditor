@@ -45,4 +45,6 @@ public static class RuleCatalog
     public static RuleInfo HttpContextCapture { get; } = new(RuleIds.HttpContextCapture, "HttpContext captured beyond request scope", Severity.High, "Copy the values needed (user id, headers) before starting the detached work; HttpContext is invalid after the request completes.");
 
     public static RuleInfo SemaphoreNotReleasedInFinally { get; } = new(RuleIds.SemaphoreNotReleasedInFinally, "SemaphoreSlim not released in finally", Severity.High, "Wrap the guarded section in try/finally and call Release in the finally block.");
+
+    public static RuleInfo DisposableLeak { get; } = new(RuleIds.DisposableLeak, "Disposable operation leaks timer, registration or connection", Severity.Medium, "Dispose it (using / await using / try-finally), or return or store it so its owner disposes it.");
 }

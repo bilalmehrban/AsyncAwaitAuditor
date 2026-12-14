@@ -41,6 +41,14 @@ public sealed class LifetimeRulePack : IRulePack
         }
 
         var reported = new HashSet<string>();
+        foreach (var access in lambda.DescendantNodes().OfType<MemberAccessExpressionSyntax>().Where(access => IsAccessorHttpContext(context, access)))
+        {
+            if (reported.Add(RuleIds.HttpContextCapture + access.ToString()))
+            {
+                yield return context.Report(RuleCatalog.HttpContextCapture, access, $"IHttpContextAccessor.HttpContext is read inside work that outlives the request ({method.Name} result is not awaited); it is null or stale by then.", Confidence.Medium);
+            }
+        }
+
         foreach (var name in lambda.DescendantNodes().OfType<IdentifierNameSyntax>())
         {
             if (CapturedType(context, name, lambda) is not { } type)
@@ -57,6 +65,11 @@ public sealed class LifetimeRulePack : IRulePack
             }
         }
     }
+
+    private static bool IsAccessorHttpContext(TreeContext context, MemberAccessExpressionSyntax access) =>
+        access.Name.Identifier.ValueText == "HttpContext"
+        && context.Model.GetSymbolInfo(access).Symbol is IPropertySymbol { ContainingType: { } owner }
+        && (AsyncTypes.Is(context.Types.HttpContextAccessor, owner) || owner.AllInterfaces.Any(@interface => AsyncTypes.Is(context.Types.HttpContextAccessor, @interface)));
 
     private static bool IsDetachingApi(AsyncTypes types, IMethodSymbol method) => method switch
     {
