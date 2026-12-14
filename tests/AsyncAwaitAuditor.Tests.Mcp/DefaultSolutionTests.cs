@@ -24,7 +24,7 @@ public sealed class DefaultSolutionTests : IDisposable
     [Fact]
     public async Task SolutionFlag_LoadsDefaultSession_SoToolsCanOmitSessionId()
     {
-        var client = await StartAsync("--solution", sample.SolutionPath);
+        var client = await StartAsync(["--solution", sample.SolutionPath]);
 
         var page = await CallAsync(client, "find_blocking_calls");
         var status = await CallAsync(client, "get_solution_status");
@@ -47,7 +47,7 @@ public sealed class DefaultSolutionTests : IDisposable
     [Fact]
     public async Task BadSolutionPath_LogsToStderr_KeepsServerAlive_AndReportsFileNotFound()
     {
-        var client = await StartAsync("--solution", Path.Combine(sample.Directory, "missing.sln"));
+        var client = await StartAsync(["--solution", Path.Combine(sample.Directory, "missing.sln")]);
 
         var error = await CallAsync(client, "find_blocking_calls", expectError: true);
         var status = await CallAsync(client, "load_solution", new() { ["solutionPath"] = sample.SolutionPath });
@@ -60,20 +60,31 @@ public sealed class DefaultSolutionTests : IDisposable
     [Fact]
     public async Task ExplicitSessionId_StillWinsOverDefaultSession()
     {
-        var client = await StartAsync("--solution", sample.SolutionPath);
+        var client = await StartAsync(["--solution", sample.SolutionPath]);
 
         var error = await CallAsync(client, "get_solution_status", new() { ["sessionId"] = "s-nope" }, expectError: true);
 
         Assert.Equal(nameof(ErrorCode.StaleSession), error.RootElement.GetProperty("error").GetString());
     }
 
-    private async Task<McpClient> StartAsync(params string[] serverArguments)
+    [Fact]
+    public async Task SolutionEnvironmentVariable_DoesNotTriggerALoad()
+    {
+        var client = await StartAsync(environment: new() { ["solution"] = sample.SolutionPath, ["Solution"] = sample.SolutionPath });
+
+        var error = await CallAsync(client, "find_blocking_calls", expectError: true);
+
+        Assert.Equal(nameof(ErrorCode.InvalidArgument), error.RootElement.GetProperty("error").GetString());
+    }
+
+    private async Task<McpClient> StartAsync(string[]? serverArguments = null, Dictionary<string, string?>? environment = null)
     {
         var client = await McpClient.CreateAsync(new StdioClientTransport(new StdioClientTransportOptions
         {
             Name = "AsyncAwaitAuditor",
             Command = "dotnet",
-            Arguments = [Path.Combine(AppContext.BaseDirectory, "AsyncAwaitAuditor.Mcp.dll"), .. serverArguments],
+            Arguments = [Path.Combine(AppContext.BaseDirectory, "AsyncAwaitAuditor.Mcp.dll"), .. serverArguments ?? []],
+            EnvironmentVariables = environment,
             StandardErrorLines = line => { lock (stderr) { stderr.Add(line); } },
         }));
         clients.Add(client);

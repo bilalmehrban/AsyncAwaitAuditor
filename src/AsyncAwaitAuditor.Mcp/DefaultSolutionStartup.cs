@@ -1,19 +1,18 @@
 using AsyncAwaitAuditor.Contracts;
 using AsyncAwaitAuditor.Roslyn;
-using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 
 namespace AsyncAwaitAuditor.Mcp;
 
-// Reads the explicit --solution <path> argument (surfaced by the host's command-line configuration); there is no cwd fallback.
-public sealed class DefaultSolutionStartup(IConfiguration configuration, SolutionLoader loader, SessionStore sessions, ILogger<DefaultSolutionStartup> logger) : IHostedService
-{
-    private const string SolutionKey = "solution";
+public sealed record DefaultSolutionOptions(string? SolutionPath);
 
+// Only the explicit --solution <path> argument starts a load; there is no cwd, environment or appsettings fallback.
+public sealed class DefaultSolutionStartup(DefaultSolutionOptions options, SolutionLoader loader, SessionStore sessions, ILogger<DefaultSolutionStartup> logger) : IHostedService
+{
     public Task StartAsync(CancellationToken cancellationToken)
     {
-        if (configuration[SolutionKey] is { Length: > 0 } path)
+        if (options.SolutionPath is { Length: > 0 } path)
         {
             sessions.SetDefault(LoadDefaultAsync(path));
         }
