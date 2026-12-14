@@ -2,13 +2,13 @@
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-10-17/server.schema.json",
   "description": "Read-only Roslyn async/await analysis for .NET solutions (blocking calls).",
   "name": "io.github.bilalmehrban/AsyncAwaitAuditor",
-  "version": "0.2.2",
+  "version": "0.3.0",
   "packages": [
     {
       "registryType": "nuget",
       "registryBaseUrl": "https://api.nuget.org",
       "identifier": "AsyncAwaitAuditor.Mcp",
-      "version": "0.2.2",
+      "version": "0.3.0",
       "transport": { "type": "stdio" },
       "packageArguments": [],
       "environmentVariables": []
