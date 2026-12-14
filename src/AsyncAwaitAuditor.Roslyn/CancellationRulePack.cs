@@ -20,6 +20,7 @@ public sealed class CancellationRulePack : IRulePack
             {
                 InvocationExpressionSyntax invocation => AnalyzeInvocation(context, invocation),
                 VariableDeclaratorSyntax declarator => AnalyzeSourceLeak(context, declarator),
+                TypeDeclarationSyntax type => AnalyzeControllerActions(context, type),
                 _ => [],
             };
             foreach (var finding in findings)
@@ -60,20 +61,35 @@ public sealed class CancellationRulePack : IRulePack
         }
     }
 
-    private static Finding? ForwardingFinding(TreeContext context, InvocationExpressionSyntax invocation, IMethodSymbol method, string? inScope)
+    private static Finding? ForwardingFinding(TreeContext context, InvocationExpressionSyntax invocation, IMethodSymbol method, string? inScope) =>
+        inScope is null
+            ? null
+            : context.Report(RuleCatalog.MissingCancellationForwarding, invocation, $"'{inScope}' is in scope but {method.Name} is called without a CancellationToken although a cancellable overload exists.");
+
+    // One finding per controller, not per action: the fix (bind RequestAborted via a token parameter) is the same everywhere and per-action reports bury the signal.
+    private static IEnumerable<Finding> AnalyzeControllerActions(TreeContext context, TypeDeclarationSyntax type)
     {
-        if (inScope is not null)
+        if (!AsyncTypes.DerivesFrom(context.Model.GetDeclaredSymbol(type), context.Types.ControllerBase))
         {
-            return context.Report(RuleCatalog.MissingCancellationForwarding, invocation, $"'{inScope}' is in scope but {method.Name} is called without a CancellationToken although a cancellable overload exists.");
+            yield break;
         }
 
-        var action = invocation.Ancestors().OfType<MethodDeclarationSyntax>().FirstOrDefault();
-        return action is not null
-            && context.Model.GetDeclaredSymbol(action) is { IsAsync: true, DeclaredAccessibility: Accessibility.Public, ContainingType: { } owner }
-            && AsyncTypes.DerivesFrom(owner, context.Types.ControllerBase)
-            ? context.Report(RuleCatalog.RequestCancellationDropped, invocation, $"Controller action has no CancellationToken parameter, so client disconnects cannot cancel {method.Name}, which has a cancellable overload.")
-            : null;
+        var actions = type.Members.OfType<MethodDeclarationSyntax>()
+            .Where(method => IsUncancellableAction(context, method))
+            .Select(method => $"{method.Identifier.ValueText} (line {method.Identifier.GetLocation().GetLineSpan().StartLinePosition.Line + 1})")
+            .ToList();
+        if (actions.Count > 0)
+        {
+            yield return context.Report(RuleCatalog.RequestCancellationDropped, type.Identifier.Span, $"{actions.Count} public async action(s) take no CancellationToken but call APIs with a cancellable overload, so client disconnects cannot stop the work: {string.Join(", ", actions)}.");
+        }
     }
+
+    private static bool IsUncancellableAction(TreeContext context, MethodDeclarationSyntax method) =>
+        method.Modifiers.Any(SyntaxKind.PublicKeyword)
+        && method.Modifiers.Any(SyntaxKind.AsyncKeyword)
+        && !method.ParameterList.Parameters.Any(parameter => context.Model.GetDeclaredSymbol(parameter) is { } symbol && AsyncTypes.Is(context.Types.CancellationToken, symbol.Type))
+        && method.DescendantNodes().OfType<InvocationExpressionSyntax>().Any(call =>
+            context.Model.GetSymbolInfo(call).Symbol is IMethodSymbol callee && !HasTokenArgument(context, call) && MissingTokenParameter(callee));
 
     private static string? TokenInScope(TreeContext context, SyntaxNode node)
     {

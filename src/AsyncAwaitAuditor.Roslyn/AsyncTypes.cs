@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Runtime.CompilerServices;
 using System.Text.Json;
 using System.Threading;
@@ -61,6 +62,12 @@ public sealed class AsyncTypes
             ResolveType(typeof(SemaphoreSlim)),
             ..TaskTypes,
         ];
+        Thread = ResolveType(typeof(Thread));
+        Monitor = ResolveType(typeof(Monitor));
+        Mutex = ResolveType(typeof(Mutex));
+        WaitHandle = ResolveType(typeof(WaitHandle));
+        BlockingCollection = ResolveType(typeof(BlockingCollection<>));
+        TrivialWorkTypes = [ResolveType(typeof(object)), ResolveType(typeof(string)), ResolveType(typeof(Guid)), ResolveType(typeof(DateTime)), ResolveType(typeof(DateTimeOffset)), ResolveType(typeof(TimeSpan)), ResolveType(typeof(Math)), ResolveType(typeof(Array))];
         EventArgs = ResolveType(typeof(EventArgs));
         HttpClient = ResolveType(typeof(HttpClient));
         HttpMessageHandler = ResolveType(typeof(HttpMessageHandler));
@@ -111,6 +118,19 @@ public sealed class AsyncTypes
     // Types whose Dispose is a no-op, owned elsewhere (CTS has ASYNC026, HttpClient has ASYNC036) or conventionally left to the GC.
     public INamedTypeSymbol?[] DisposalIsNoOp { get; }
 
+    public INamedTypeSymbol? Thread { get; }
+
+    public INamedTypeSymbol? Monitor { get; }
+
+    public INamedTypeSymbol? Mutex { get; }
+
+    public INamedTypeSymbol? WaitHandle { get; }
+
+    public INamedTypeSymbol? BlockingCollection { get; }
+
+    // BCL types whose members are cheap and side-effect free enough that a thread-pool hop dwarfs them.
+    public INamedTypeSymbol?[] TrivialWorkTypes { get; }
+
     public INamedTypeSymbol? EventArgs { get; }
 
     public INamedTypeSymbol? HttpClient { get; }
@@ -135,7 +155,7 @@ public sealed class AsyncTypes
 
     public bool IsTaskLike(ITypeSymbol? type) => type is INamedTypeSymbol named && IsAny(TaskTypes, named);
 
-    public static bool IsAny(INamedTypeSymbol?[] candidates, INamedTypeSymbol? type) =>
+    public static bool IsAny(INamedTypeSymbol?[] candidates, ITypeSymbol? type) =>
         type is not null && candidates.Any(candidate => SymbolEqualityComparer.Default.Equals(candidate, type.OriginalDefinition));
 
     public static bool Is(INamedTypeSymbol? expected, ITypeSymbol? actual) =>

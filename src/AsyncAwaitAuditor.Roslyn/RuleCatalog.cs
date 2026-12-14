@@ -47,4 +47,14 @@ public static class RuleCatalog
     public static RuleInfo SemaphoreNotReleasedInFinally { get; } = new(RuleIds.SemaphoreNotReleasedInFinally, "SemaphoreSlim not released in finally", Severity.High, "Wrap the guarded section in try/finally and call Release in the finally block.");
 
     public static RuleInfo DisposableLeak { get; } = new(RuleIds.DisposableLeak, "Disposable operation leaks timer, registration or connection", Severity.Medium, "Dispose it (using / await using / try-finally), or return or store it so its owner disposes it.");
+
+    public static RuleInfo TaskRunTrivialWork { get; } = new(RuleIds.TaskRunTrivialWork, "Task.Run over precomputed or trivial work", Severity.Low, "Call the expression directly or return Task.FromResult; a thread-pool hop costs more than the work.");
+
+    public static RuleInfo TaskRunBlockingLoop { get; } = new(RuleIds.TaskRunBlockingLoop, "Task.Run parks a pool thread on blocking work", Severity.High, "Use a dedicated thread (TaskCreationOptions.LongRunning), or Channel<T> with a BackgroundService and async waits.");
+
+    public static RuleInfo ContinueWithMisuse { get; } = new(RuleIds.ContinueWithMisuse, "ContinueWith instead of await", Severity.Medium, "Use await so exceptions, context and cancellation flow naturally; keep ContinueWith only when a scheduler or state argument is genuinely needed.");
+
+    public static RuleInfo LockAcrossAwait { get; } = new(RuleIds.LockAcrossAwait, "Thread-affine lock held across await", Severity.High, "Use SemaphoreSlim(1, 1) with WaitAsync, or release the lock before awaiting.");
+
+    public static RuleInfo TaskRunOnRequestPath { get; } = new(RuleIds.TaskRunOnRequestPath, "Task.Run around async work in a request handler", Severity.Medium, "Await the asynchronous work directly; Task.Run only adds a thread hop without gaining capacity.");
 }

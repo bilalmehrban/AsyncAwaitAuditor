@@ -32,9 +32,9 @@ public sealed class TreeContext(SyntaxTree tree, SyntaxNode root, SemanticModel 
         return (sameCallee ? candidates : [], false);
     }
 
-    public Finding Report(RuleInfo rule, SyntaxNode node, string reason, Confidence? confidence = null) => Report(rule, node.Span, reason, confidence);
+    public Finding Report(RuleInfo rule, SyntaxNode node, string reason, Confidence? confidence = null, Severity? severity = null) => Report(rule, node.Span, reason, confidence, severity);
 
-    public Finding Report(RuleInfo rule, TextSpan span, string reason, Confidence? confidence = null)
+    public Finding Report(RuleInfo rule, TextSpan span, string reason, Confidence? confidence = null, Severity? severity = null)
     {
         var lineSpan = Tree.GetLineSpan(span);
         var path = Path.IsPathRooted(Tree.FilePath) ? Path.GetRelativePath(rootDirectory, Tree.FilePath).Replace('\\', '/') : Tree.FilePath;
@@ -43,7 +43,7 @@ public sealed class TreeContext(SyntaxTree tree, SyntaxNode root, SemanticModel 
             FindingId: $"{rule.Id}:{path}:{startLine}:{startColumn}",
             RuleId: rule.Id,
             Title: rule.Title,
-            Severity: Types.IsTestCode ? Severity.Informational : rule.Severity,
+            Severity: Types.IsTestCode ? Severity.Informational : severity ?? rule.Severity,
             Location: new SourceLocation(path, startLine, startColumn, lineSpan.EndLinePosition.Line + 1, lineSpan.EndLinePosition.Character + 1),
             Evidence: new Evidence(Snippet(span), reason),
             Recommendation: new Recommendation(rule.Recommendation),

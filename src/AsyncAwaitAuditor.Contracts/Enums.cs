@@ -35,4 +35,5 @@ public enum AuditProfile
     Cancellation,
     Lifetime,
     Io,
+    Concurrency,
 }

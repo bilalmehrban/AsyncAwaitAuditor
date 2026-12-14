@@ -59,15 +59,33 @@ public class CancellationTests
     }
 
     [Fact]
-    public async Task ControllerActionWithoutToken_IsAsync007_ButPlainClassIsNot()
+    public async Task ControllerActionsWithoutToken_AreOneAsync007PerController_ButPlainClassIsNot()
     {
         var findings = await RunAsync("""
-            public class Api : ControllerBase { public async Task<string> Get(IClient c) => await c.GetAsync("x"); }
+            public class Api : ControllerBase
+            {
+                public async Task<string> Get(IClient c) => await c.GetAsync("x");
+                public async Task<string> Other(IClient c) => await c.GetAsync("y");
+                public async Task Uncancellable(IClient c) => await c.NoTokenAsync();
+                public async Task<string> WithToken(IClient c, CancellationToken ct) => await c.GetAsync("z", ct);
+            }
             public class Plain { public async Task<string> Get(IClient c) => await c.GetAsync("x"); }
             """);
 
         var finding = Assert.Single(findings);
         Assert.Equal(RuleIds.RequestCancellationDropped, finding.RuleId);
+        Assert.Contains("Get", finding.Evidence.Reason);
+        Assert.Contains("Other", finding.Evidence.Reason);
+        Assert.DoesNotContain("Uncancellable", finding.Evidence.Reason);
+        Assert.DoesNotContain("WithToken", finding.Evidence.Reason);
+    }
+
+    [Fact]
+    public async Task ControllerActionCallingOnlyUncancellableApis_IsNotFlagged()
+    {
+        var findings = await RunAsync("public class Api : ControllerBase { public async Task Run(IClient c) => await c.NoTokenAsync(); }");
+
+        Assert.Empty(findings);
     }
 
     [Fact]

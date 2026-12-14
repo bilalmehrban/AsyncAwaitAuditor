@@ -51,7 +51,7 @@ public sealed class AuditTools(SolutionLoader loader, SessionStore sessions)
         CancellationToken cancellationToken = default) =>
         FindAsync(sessionId, [AuditProfile.Cancellation], maxFindings, offset, includeTestCode, cancellationToken);
 
-    [McpServerTool(Name = "run_async_audit", ReadOnly = true), Description("Run selected rule profiles and return one paged findings list. Profiles: Blocking, TaskConsumption, Cancellation, Lifetime (detached capture of HttpContext/DbContext 034/008, task outliving using 009, SemaphoreSlim without finally 037), Io (HttpClient per call ASYNC036, sync stream reads 032/043). Default: all.")]
+    [McpServerTool(Name = "run_async_audit", ReadOnly = true), Description("Run selected rule profiles and return one paged findings list. Profiles: Blocking, TaskConsumption, Cancellation, Lifetime (detached capture of HttpContext/DbContext 034/008, task outliving using 009, SemaphoreSlim without finally 037), Io (HttpClient per call ASYNC036, sync stream reads 032/043), Concurrency (Task.Run misuse 022/023/045, ContinueWith 024, lock across await 038). Default: all.")]
     public Task<CallToolResult> RunAsyncAudit(
         [Description(SessionIdHint)] string? sessionId = null,
         string[]? profiles = null,

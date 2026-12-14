@@ -13,6 +13,11 @@ public static class RuleIds
     public const string DetachedScopedCapture = "ASYNC008";
     public const string OperationOutlivesResource = "ASYNC009";
     public const string FireAndForget = "ASYNC016";
+    public const string TaskRunTrivialWork = "ASYNC022";
+    public const string TaskRunBlockingLoop = "ASYNC023";
+    public const string ContinueWithMisuse = "ASYNC024";
+    public const string LockAcrossAwait = "ASYNC038";
+    public const string TaskRunOnRequestPath = "ASYNC045";
     public const string AggregateNotObserved = "ASYNC020";
     public const string AsyncLambdaVoidDelegate = "ASYNC021";
     public const string TaskCompletionSourceInline = "ASYNC025";
