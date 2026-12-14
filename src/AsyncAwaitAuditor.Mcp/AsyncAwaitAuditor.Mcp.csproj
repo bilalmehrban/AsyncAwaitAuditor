@@ -18,11 +18,15 @@
     <Copyright>Copyright (c) 2026 Bilal Mehrban</Copyright>
   </PropertyGroup>
   <ItemGroup>
+    <Using Include="AsyncAwaitAuditor.Application" />
+    <Using Include="AsyncAwaitAuditor.Core" />
+    <Using Include="AsyncAwaitAuditor.Infrastructure" />
+    <Using Include="AsyncAwaitAuditor.Roslyn" />
     <None Include="..\..\README.md" Pack="true" PackagePath="/" />
     <None Include=".mcp\server.json" Pack="true" PackagePath="/.mcp/" />
   </ItemGroup>
   <ItemGroup>
-    <ProjectReference Include="..\AsyncAwaitAuditor.Roslyn\AsyncAwaitAuditor.Roslyn.csproj" />
+    <ProjectReference Include="..\AsyncAwaitAuditor.Application\AsyncAwaitAuditor.Application.csproj" />
     <PackageReference Include="ModelContextProtocol" />
     <PackageReference Include="Microsoft.Extensions.Hosting" />
   </ItemGroup>

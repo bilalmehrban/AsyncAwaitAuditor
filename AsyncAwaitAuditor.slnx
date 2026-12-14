@@ -1,11 +1,19 @@
 <Solution>
   <Folder Name="/src/">
     <Project Path="src/AsyncAwaitAuditor.Contracts/AsyncAwaitAuditor.Contracts.csproj" />
+    <Project Path="src/AsyncAwaitAuditor.Core/AsyncAwaitAuditor.Core.csproj" />
     <Project Path="src/AsyncAwaitAuditor.Roslyn/AsyncAwaitAuditor.Roslyn.csproj" />
+    <Project Path="src/AsyncAwaitAuditor.Rules/AsyncAwaitAuditor.Rules.csproj" />
+    <Project Path="src/AsyncAwaitAuditor.Infrastructure/AsyncAwaitAuditor.Infrastructure.csproj" />
+    <Project Path="src/AsyncAwaitAuditor.Application/AsyncAwaitAuditor.Application.csproj" />
+    <Project Path="src/AsyncAwaitAuditor.Cli/AsyncAwaitAuditor.Cli.csproj" />
     <Project Path="src/AsyncAwaitAuditor.Mcp/AsyncAwaitAuditor.Mcp.csproj" />
   </Folder>
   <Folder Name="/tests/">
+    <Project Path="tests/AsyncAwaitAuditor.Tests.Unit/AsyncAwaitAuditor.Tests.Unit.csproj" />
     <Project Path="tests/AsyncAwaitAuditor.Tests.Roslyn/AsyncAwaitAuditor.Tests.Roslyn.csproj" />
+    <Project Path="tests/AsyncAwaitAuditor.Tests.Workspace/AsyncAwaitAuditor.Tests.Workspace.csproj" />
     <Project Path="tests/AsyncAwaitAuditor.Tests.Mcp/AsyncAwaitAuditor.Tests.Mcp.csproj" />
+    <Project Path="tests/AsyncAwaitAuditor.Tests.E2E/AsyncAwaitAuditor.Tests.E2E.csproj" />
   </Folder>
 </Solution>

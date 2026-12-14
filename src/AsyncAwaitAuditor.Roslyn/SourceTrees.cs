@@ -1,31 +1,13 @@
-using AsyncAwaitAuditor.Contracts;
 using Microsoft.CodeAnalysis;
 
 namespace AsyncAwaitAuditor.Roslyn;
 
-public static class AuditEngine
+public static class SourceTrees
 {
     private static readonly string[] GeneratedFileSuffixes = [".g.cs", ".generated.cs", ".designer.cs"];
 
-    private static readonly IRulePack[] Packs = [new BlockingRulePack(), new TaskConsumptionRulePack(), new CancellationRulePack(), new LifetimeRulePack(), new DisposalRulePack(), new IoRulePack(), new ConcurrencyRulePack()];
-
-    public static async Task<IReadOnlyList<Finding>> AnalyzeAsync(Compilation compilation, string rootDirectory, IReadOnlyCollection<AuditProfile> profiles, bool includeTestCode, CancellationToken cancellationToken)
-    {
-        var active = Packs.Where(pack => profiles.Contains(pack.Profile)).ToList();
-        var findings = new List<Finding>();
-        foreach (var context in await TreesAsync(compilation, rootDirectory, includeTestCode, cancellationToken))
-        {
-            foreach (var pack in active)
-            {
-                findings.AddRange(pack.Analyze(context));
-            }
-        }
-
-        return findings;
-    }
-
     // Shared by every tool that walks source: skips generated files, and test projects unless asked.
-    public static async Task<IReadOnlyList<TreeContext>> TreesAsync(Compilation compilation, string rootDirectory, bool includeTestCode, CancellationToken cancellationToken)
+    public static async Task<IReadOnlyList<TreeContext>> LoadAsync(Compilation compilation, string rootDirectory, bool includeTestCode, CancellationToken cancellationToken)
     {
         var types = new AsyncTypes(compilation);
         if (types.IsTestCode && !includeTestCode)

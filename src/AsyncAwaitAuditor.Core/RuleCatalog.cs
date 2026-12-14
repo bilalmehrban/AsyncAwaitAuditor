@@ -1,6 +1,6 @@
 using AsyncAwaitAuditor.Contracts;
 
-namespace AsyncAwaitAuditor.Roslyn;
+namespace AsyncAwaitAuditor.Core;
 
 public sealed record RuleInfo(string Id, string Title, Severity Severity, string Recommendation);
 

@@ -20,7 +20,7 @@ public static class SolutionInsights
             }
 
             var types = new AsyncTypes(compilation);
-            var trees = await AuditEngine.TreesAsync(compilation, session.SolutionDirectory, includeTestCode: true, cancellationToken);
+            var trees = await SourceTrees.LoadAsync(compilation, session.SolutionDirectory, includeTestCode: true, cancellationToken);
             var methods = trees.SelectMany(context => context.Root.DescendantNodes().OfType<MethodDeclarationSyntax>().Select(method => (Context: context, Method: method))).ToList();
             var coverage = session.Projects.FirstOrDefault(candidate => candidate.Name == project.Name);
             projects.Add(new ProjectOverview(project.Name, coverage?.TargetFramework, FrameworksOf(types), new AsyncInventory(

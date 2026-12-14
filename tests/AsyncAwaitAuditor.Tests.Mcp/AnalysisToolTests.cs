@@ -88,30 +88,4 @@ public sealed class AnalysisToolTests : McpTestBase
         Assert.True(before.GetProperty("cachedAnalyses").GetInt32() > 0);
         Assert.Equal(0, after.GetProperty("cachedAnalyses").GetInt32());
     }
-
-    [Fact]
-    public async Task Report_IsWrittenOnlyOutsideTheSourceTree_AndNeverOverwritesByDefault()
-    {
-        var sessionId = await LoadAsync();
-        var outside = Path.Combine(Path.GetTempPath(), $"aaa-report-{Guid.NewGuid():N}", "report.md");
-        var before = Sample.Snapshot();
-
-        var inside = (await CallAsync("generate_audit_report", new() { ["sessionId"] = sessionId, ["outputPath"] = Path.Combine(Sample.Directory, "report.md") }, expectError: true)).RootElement;
-        var relative = (await CallAsync("generate_audit_report", new() { ["sessionId"] = sessionId, ["outputPath"] = "report.md" }, expectError: true)).RootElement;
-        var written = (await CallAsync("generate_audit_report", new() { ["sessionId"] = sessionId, ["outputPath"] = outside })).RootElement;
-        var again = (await CallAsync("generate_audit_report", new() { ["sessionId"] = sessionId, ["outputPath"] = outside }, expectError: true)).RootElement;
-
-        try
-        {
-            Assert.Equal(nameof(ErrorCode.InvalidArgument), inside.GetProperty("error").GetString());
-            Assert.Equal(nameof(ErrorCode.InvalidArgument), relative.GetProperty("error").GetString());
-            Assert.Equal(nameof(ErrorCode.InvalidArgument), again.GetProperty("error").GetString());
-            Assert.Contains("ASYNC001", File.ReadAllText(outside));
-            Assert.Equal(outside, written.GetProperty("path").GetString());
-            Assert.Equal(before, Sample.Snapshot());
-        } finally
-        {
-            Directory.Delete(Path.GetDirectoryName(outside)!, recursive: true);
-        }
-    }
 }

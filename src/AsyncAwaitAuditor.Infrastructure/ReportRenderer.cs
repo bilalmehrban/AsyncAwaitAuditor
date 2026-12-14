@@ -1,7 +1,7 @@
 using System.Text;
 using AsyncAwaitAuditor.Contracts;
 
-namespace AsyncAwaitAuditor.Roslyn;
+namespace AsyncAwaitAuditor.Infrastructure;
 
 public static class ReportRenderer
 {

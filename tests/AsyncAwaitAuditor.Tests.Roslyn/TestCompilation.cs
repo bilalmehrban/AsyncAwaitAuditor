@@ -1,5 +1,5 @@
 using AsyncAwaitAuditor.Contracts;
-using AsyncAwaitAuditor.Roslyn;
+using AsyncAwaitAuditor.Application;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 

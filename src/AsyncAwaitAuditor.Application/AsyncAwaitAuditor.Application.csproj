@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <Using Include="AsyncAwaitAuditor.Core" />
+    <Using Include="AsyncAwaitAuditor.Roslyn" />
+    <ProjectReference Include="..\AsyncAwaitAuditor.Core\AsyncAwaitAuditor.Core.csproj" />
+    <ProjectReference Include="..\AsyncAwaitAuditor.Rules\AsyncAwaitAuditor.Rules.csproj" />
+    <ProjectReference Include="..\AsyncAwaitAuditor.Roslyn\AsyncAwaitAuditor.Roslyn.csproj" />
+    <ProjectReference Include="..\AsyncAwaitAuditor.Infrastructure\AsyncAwaitAuditor.Infrastructure.csproj" />
+  </ItemGroup>
+</Project>

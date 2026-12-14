@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+  <ItemGroup>
+    <Using Include="Xunit" />
+    <Compile Include="..\Shared\SampleSolutionCopy.cs" />
+    <Content Include="..\..\fixtures\Blocking\SampleSolution\**\*" Exclude="..\..\fixtures\Blocking\SampleSolution\**\bin\**;..\..\fixtures\Blocking\SampleSolution\**\obj\**" LinkBase="SampleSolution" CopyToOutputDirectory="PreserveNewest" />
+    <ProjectReference Include="..\..\src\AsyncAwaitAuditor.Application\AsyncAwaitAuditor.Application.csproj" />
+    <PackageReference Include="Microsoft.NET.Test.Sdk" />
+    <PackageReference Include="xunit" />
+    <PackageReference Include="xunit.runner.visualstudio" />
+  </ItemGroup>
+</Project>

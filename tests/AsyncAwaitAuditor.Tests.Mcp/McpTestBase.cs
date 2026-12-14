@@ -22,6 +22,11 @@ public abstract class McpTestBase : IAsyncLifetime
     {
         await Client.DisposeAsync();
         Sample.Dispose();
+        Cleanup();
+    }
+
+    protected virtual void Cleanup()
+    {
     }
 
     protected virtual string[] ExtraServerArguments => [];

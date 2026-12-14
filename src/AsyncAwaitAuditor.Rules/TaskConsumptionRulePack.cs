@@ -4,7 +4,7 @@ using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.Text;
 
-namespace AsyncAwaitAuditor.Roslyn;
+namespace AsyncAwaitAuditor.Rules;
 
 public sealed class TaskConsumptionRulePack : IRulePack
 {

@@ -1,6 +1,6 @@
 using AsyncAwaitAuditor.Contracts;
 
-namespace AsyncAwaitAuditor.Roslyn;
+namespace AsyncAwaitAuditor.Rules;
 
 public interface IRulePack
 {

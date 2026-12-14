@@ -3,7 +3,7 @@ using AsyncAwaitAuditor.Contracts;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 
-namespace AsyncAwaitAuditor.Roslyn;
+namespace AsyncAwaitAuditor.Rules;
 
 public sealed class BlockingRulePack : IRulePack
 {

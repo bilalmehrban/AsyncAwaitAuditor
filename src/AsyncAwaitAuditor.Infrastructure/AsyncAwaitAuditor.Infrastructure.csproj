@@ -1,0 +1,5 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="..\AsyncAwaitAuditor.Contracts\AsyncAwaitAuditor.Contracts.csproj" />
+  </ItemGroup>
+</Project>

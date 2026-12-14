@@ -1,7 +1,8 @@
 using AsyncAwaitAuditor.Contracts;
+using AsyncAwaitAuditor.Application;
 using AsyncAwaitAuditor.Roslyn;
 
-namespace AsyncAwaitAuditor.Tests.Roslyn;
+namespace AsyncAwaitAuditor.Tests.Workspace;
 
 public sealed class WorkspaceTests : IDisposable
 {

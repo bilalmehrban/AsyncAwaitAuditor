@@ -14,7 +14,7 @@ public static class SessionExtensions
                 continue;
             }
 
-            trees.AddRange((await AuditEngine.TreesAsync(compilation, session.SolutionDirectory, includeTestCode, cancellationToken)).Select(context => (project, context)));
+            trees.AddRange((await SourceTrees.LoadAsync(compilation, session.SolutionDirectory, includeTestCode, cancellationToken)).Select(context => (project, context)));
         }
 
         return trees;

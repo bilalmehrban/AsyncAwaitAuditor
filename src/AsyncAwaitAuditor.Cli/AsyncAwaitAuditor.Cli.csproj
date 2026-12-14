@@ -1,0 +1,27 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <RollForward>Major</RollForward>
+    <PackAsTool>true</PackAsTool>
+    <ToolCommandName>asyncawaitauditor</ToolCommandName>
+    <PackageId>AsyncAwaitAuditor.Cli</PackageId>
+    <Version>0.2.2</Version>
+    <Description>Read-only Roslyn async/await audit from the command line: loads a .sln/.slnx and writes a JSON or Markdown report of semantically confirmed findings.</Description>
+    <PackageTags>roslyn;async;await;analysis;dotnet-tool</PackageTags>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <Authors>Bilal Mehrban</Authors>
+    <PackageProjectUrl>https://github.com/bilalmehrban/AsyncAwaitAuditor</PackageProjectUrl>
+    <RepositoryUrl>https://github.com/bilalmehrban/AsyncAwaitAuditor</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
+    <Copyright>Copyright (c) 2026 Bilal Mehrban</Copyright>
+  </PropertyGroup>
+  <ItemGroup>
+    <None Include="..\..\README.md" Pack="true" PackagePath="/" />
+    <ProjectReference Include="..\AsyncAwaitAuditor.Application\AsyncAwaitAuditor.Application.csproj" />
+    <Using Include="AsyncAwaitAuditor.Application" />
+    <Using Include="AsyncAwaitAuditor.Contracts" />
+    <Using Include="AsyncAwaitAuditor.Infrastructure" />
+    <Using Include="AsyncAwaitAuditor.Roslyn" />
+  </ItemGroup>
+</Project>

@@ -34,9 +34,9 @@ The skill uses the best engine available and degrades without stopping: **1.** t
 | `get_finding_details` | One finding with surrounding source lines; ids come from `run_async_audit`/`get_findings` and are stable within a session |
 | `refresh_solution` | Reload after source changes, keeping the `sessionId`; drops cached findings |
 | `get_engine_diagnostics` | Server version, runtime, per-session load and analysis diagnostics |
-| `generate_audit_report` | Write a Markdown or JSON report. The only tool that writes: to `--report-dir` when set, otherwise an absolute path outside the analyzed tree (inside it only with `allowInsideSourceTree`, when the user asked); refuses to overwrite unless `overwrite` |
+| `generate_audit_report` | Write a new Markdown or JSON report. The only tool that writes, and only inside the directory approved with `--report-dir` (disabled without it); never overwrites, never follows symlinks or junctions |
 
-Start the server with `--report-dir <dir>` to confine reports to one directory (relative `outputPath` values then resolve against it).
+Start the server with `--report-dir <dir>` to enable report writing there (`outputPath` resolves against it and must stay inside).
 
 ## Install
 
@@ -131,9 +131,32 @@ Without the flag nothing is loaded and there is no working-directory fallback: c
 
 > **Security:** `--solution` is explicit trust of that path. Loading runs the solution's MSBuild logic and analyzers, exactly like `load_solution`.
 
+### Command-line audit (no MCP)
+
+```powershell
+dotnet tool install --global AsyncAwaitAuditor.Cli
+asyncawaitauditor audit D:/src/MyApp/MyApp.sln --profile Blocking --profile Cancellation --format json --out D:/reports/audit.json
+```
+
+`audit <solution> [--profile <name>]... [--format json|md] [--out <file>] [--include-tests]`: all profiles by default, Markdown to stdout without `--out`; `--out` never overwrites. Same safety rules as the server: read-only, and loading runs the solution's MSBuild logic and analyzers, so only audit code you trust. The tool is a separate package (`AsyncAwaitAuditor.Cli`, command `asyncawaitauditor`) from the MCP server.
+
 ### Option 3: Skill only
 
 Copy `.claude/skills/aspnetcore-async-auditor/` into `~/.claude/skills/` (or extract `aspnetcore-async-auditor.zip` there). No engine: the skill runs on the scanner or Grep tier.
+
+## Repository layout
+
+| Project | Role |
+|---|---|
+| `Contracts` | Public DTOs, enums, rule ids, error codes, JSON options |
+| `Core` | Rule catalogue and finding queries (filter, order, page); no Roslyn or MCP dependency |
+| `Roslyn` | Workspace loading, semantic helpers, symbol resolution, call-chain tracing, session store |
+| `Rules` | The rule packs, one per profile, reporting through the catalogue |
+| `Infrastructure` | Report rendering and the policed report-file writer |
+| `Application` | Use cases: audit engine and service, trace and method flow, report generation |
+| `Mcp`, `Cli` | Thin hosts over `Application` |
+
+Tests: `Unit` (Core, Infrastructure), `Roslyn` (rules on in-memory compilations), `Workspace` (MSBuild loading), `Mcp` (server over stdio), `E2E` (packs and installs both tools).
 
 ## Build and test
 

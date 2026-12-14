@@ -44,19 +44,11 @@ public sealed class AnalysisTools(SolutionLoader loader, SessionStore sessions, 
         [Description("Callers|Callees|Both, default Both")] string? direction = null,
         [Description("1-6, default 3")] int maxDepth = 3,
         CancellationToken cancellationToken = default) =>
-        ToolResponse.RunAsync(async token =>
-        {
-            var session = await sessions.ResolveAsync(sessionId);
-            return await CallChainTracer.TraceAsync(session, await SymbolResolver.ResolveMethodAsync(session, method, token), ToolArgs.Parse(direction, "direction", CallDirection.Both), maxDepth, token);
-        }, cancellationToken);
+        ToolResponse.RunAsync(async token => await TraceService.TraceAsync(await sessions.ResolveAsync(sessionId), method, ToolArgs.Parse(direction, "direction", CallDirection.Both), maxDepth, token), cancellationToken);
 
     [McpServerTool(Name = "analyze_method_async_flow", ReadOnly = true), Description("One method: ordered async call steps (style, token passed) plus findings located inside it.")]
     public Task<CallToolResult> AnalyzeMethodAsyncFlow(string method, [Description(SessionIdHint)] string? sessionId = null, CancellationToken cancellationToken = default) =>
-        ToolResponse.RunAsync(async token =>
-        {
-            var session = await sessions.ResolveAsync(sessionId);
-            return await MethodFlowAnalyzer.AnalyzeAsync(session, await SymbolResolver.ResolveMethodAsync(session, method, token), token);
-        }, cancellationToken);
+        ToolResponse.RunAsync(async token => await TraceService.FlowAsync(await sessions.ResolveAsync(sessionId), method, token), cancellationToken);
 
     [McpServerTool(Name = "analyze_async_disposal", ReadOnly = true), Description("Resource/task lifetime defects: task outliving using (009), undisposed disposables (041), CancellationTokenSource/timer leaks (026), SemaphoreSlim without finally (037).")]
     public Task<CallToolResult> AnalyzeAsyncDisposal(
@@ -129,22 +121,15 @@ public sealed class AnalysisTools(SolutionLoader loader, SessionStore sessions, 
                     session.LastAnalysis)).ToList()));
         }, cancellationToken);
 
-    [McpServerTool(Name = "generate_audit_report", Destructive = false), Description("Write a Markdown or JSON audit report. Only tool that writes files: to --report-dir if configured, else an absolute path outside the source tree. Inside it only when the user asked.")]
+    [McpServerTool(Name = "generate_audit_report", Destructive = false), Description("Write a new Markdown or JSON audit report inside the directory approved with --report-dir (disabled without it). Never overwrites; outputPath may be relative to that directory.")]
     public Task<CallToolResult> GenerateAuditReport(
         string outputPath,
         [Description(SessionIdHint)] string? sessionId = null,
         [Description("Markdown|Json, default Markdown")] string? format = null,
         string[]? profiles = null,
         bool includeTestCode = false,
-        bool allowInsideSourceTree = false,
-        bool overwrite = false,
         CancellationToken cancellationToken = default) =>
-        ToolResponse.RunAsync(async token =>
-        {
-            var session = await sessions.ResolveAsync(sessionId);
-            var reportFormat = ToolArgs.Parse(format, "format", ReportFormat.Markdown);
-            var findings = await AuditService.AnalyzeAsync(session, ToolArgs.ParseProfiles(profiles), includeTestCode, token);
-            var content = ReportRenderer.Render(reportFormat, session.ToStatus(), findings, session.WorkspaceWarning());
-            return reports.Write(reportFormat, content, findings.Count, outputPath, session.SolutionDirectory, allowInsideSourceTree, overwrite);
-        }, cancellationToken);
+        ToolResponse.RunAsync(
+            async token => await ReportService.GenerateAsync(await sessions.ResolveAsync(sessionId), ToolArgs.ParseProfiles(profiles), includeTestCode, ToolArgs.Parse(format, "format", ReportFormat.Markdown), reports, outputPath, token),
+            cancellationToken);
 }
