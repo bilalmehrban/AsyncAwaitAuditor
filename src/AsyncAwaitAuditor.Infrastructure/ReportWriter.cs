@@ -14,12 +14,10 @@ public sealed class ReportWriter(string? approvedDirectory)
         RejectLinks(fullPath);
         using (var stream = new FileStream(fullPath, FileMode.CreateNew, FileAccess.Write))
         {
-            // A link swapped in between the checks and the open is caught here, and the file is removed rather than left outside the approved directory.
+            // Deleting by path here could follow the same link and remove a file we never created, so the empty file is left and reported.
             if (TryFindLink(fullPath) is not null)
             {
-                stream.Close();
-                File.Delete(fullPath);
-                throw new AuditException(ErrorCode.InvalidArgument, "The report path changed to a link while writing; nothing was kept.");
+                throw new AuditException(ErrorCode.InvalidArgument, $"The report path became a link while writing; no content was written. Inspect '{fullPath}' manually.");
             }
 
             stream.Write(new UTF8Encoding(encoderShouldEmitUTF8Identifier: false).GetBytes(content));
