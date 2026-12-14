@@ -8,6 +8,7 @@ var builder = Host.CreateApplicationBuilder(args);
 builder.Logging.AddConsole(options => options.LogToStandardErrorThreshold = LogLevel.Trace);
 builder.Services.AddSingleton<SolutionLoader>();
 builder.Services.AddSingleton<SessionStore>();
+builder.Services.AddHostedService<DefaultSolutionStartup>();
 builder.Services
     .AddMcpServer(options => options.ServerInstructions = ServerInstructions.Text)
     .WithStdioServerTransport()

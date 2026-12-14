@@ -18,7 +18,7 @@ The skill uses the best engine available and degrades without stopping: **1.** t
 
 | Tool | Purpose |
 |---|---|
-| `load_solution` | Load a `.sln`/`.slnx`; returns `sessionId`, project/TFM coverage, load diagnostics |
+| `load_solution` | Load a `.sln`/`.slnx`; returns `sessionId`, project/TFM coverage, load diagnostics (not needed when the server was started with `--solution`) |
 | `get_solution_status` | Coverage and diagnostics for a session |
 | `find_blocking_calls` | Semantically confirmed `.Result`, `.Wait()`/`WaitAll`/`WaitAny`, `GetAwaiter().GetResult()` (ASYNC001-003) |
 | `find_task_disposition_issues` | Async void, dropped tasks, fire-and-forget, async lambdas over void delegates, `TaskCompletionSource` without `RunContinuationsAsynchronously` (ASYNC004/005/016/020/021/025) |
@@ -98,6 +98,25 @@ dotnet tool install --global AsyncAwaitAuditor.Mcp --add-source <folder>
 
 Use `"command": "dotnet", "args": ["dnx", "AsyncAwaitAuditor.Mcp@0.2.1", "--yes"]` if `dnx` is not on `PATH`.
 For a local, unpublished package add `"--add-source", "<folder>"` to `args`.
+
+### Optional: load a solution at startup
+
+Pass `--solution <path>` to load a solution when the server starts. Tools then accept calls without `sessionId` and use that default session; an explicit `sessionId` still wins and `load_solution` works as before.
+
+```json
+{
+  "mcpServers": {
+    "asyncawaitauditor": {
+      "command": "asyncawaitauditor-mcp",
+      "args": ["--solution", "D:/src/MyApp/MyApp.sln"]
+    }
+  }
+}
+```
+
+Without the flag nothing is loaded and there is no working-directory fallback: calls without `sessionId` fail with `InvalidArgument`. A missing or unloadable path is reported on stderr and as a tool error (`FileNotFound`, `WorkspaceIncomplete`); the server keeps running. The load runs in the background, so early calls wait for it.
+
+> **Security:** `--solution` is explicit trust of that path. Loading runs the solution's MSBuild logic and analyzers, exactly like `load_solution`.
 
 ### Option 3: Skill only
 
