@@ -11,23 +11,10 @@ public static class AuditEngine
 
     public static async Task<IReadOnlyList<Finding>> AnalyzeAsync(Compilation compilation, string rootDirectory, IReadOnlyCollection<AuditProfile> profiles, bool includeTestCode, CancellationToken cancellationToken)
     {
-        var types = new AsyncTypes(compilation);
-        if (types.IsTestCode && !includeTestCode)
-        {
-            return [];
-        }
-
         var active = Packs.Where(pack => profiles.Contains(pack.Profile)).ToList();
         var findings = new List<Finding>();
-        foreach (var tree in compilation.SyntaxTrees)
+        foreach (var context in await TreesAsync(compilation, rootDirectory, includeTestCode, cancellationToken))
         {
-            var root = await tree.GetRootAsync(cancellationToken);
-            if (IsGenerated(tree, root))
-            {
-                continue;
-            }
-
-            var context = new TreeContext(tree, root, compilation.GetSemanticModel(tree), types, rootDirectory);
             foreach (var pack in active)
             {
                 findings.AddRange(pack.Analyze(context));
@@ -35,6 +22,28 @@ public static class AuditEngine
         }
 
         return findings;
+    }
+
+    // Shared by every tool that walks source: skips generated files, and test projects unless asked.
+    public static async Task<IReadOnlyList<TreeContext>> TreesAsync(Compilation compilation, string rootDirectory, bool includeTestCode, CancellationToken cancellationToken)
+    {
+        var types = new AsyncTypes(compilation);
+        if (types.IsTestCode && !includeTestCode)
+        {
+            return [];
+        }
+
+        var contexts = new List<TreeContext>();
+        foreach (var tree in compilation.SyntaxTrees)
+        {
+            var root = await tree.GetRootAsync(cancellationToken);
+            if (!IsGenerated(tree, root))
+            {
+                contexts.Add(new TreeContext(tree, root, compilation.GetSemanticModel(tree), types, rootDirectory));
+            }
+        }
+
+        return contexts;
     }
 
     private static bool IsGenerated(SyntaxTree tree, SyntaxNode root) =>

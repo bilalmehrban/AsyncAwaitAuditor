@@ -12,9 +12,11 @@ builder.Services.AddSingleton<SessionStore>();
 // Command line only: the merged host configuration also reads environment variables and appsettings, which must not trigger a solution load.
 builder.Services.AddSingleton(new DefaultSolutionOptions(new ConfigurationBuilder().AddCommandLine(args).Build()["solution"]));
 builder.Services.AddHostedService<DefaultSolutionStartup>();
+builder.Services.AddSingleton(new ReportWriter(new ConfigurationBuilder().AddCommandLine(args).Build()["report-dir"]));
 builder.Services
     .AddMcpServer(options => options.ServerInstructions = ServerInstructions.Text)
     .WithStdioServerTransport()
-    .WithTools<AuditTools>();
+    .WithTools<AuditTools>()
+    .WithTools<AnalysisTools>();
 
 await builder.Build().RunAsync();

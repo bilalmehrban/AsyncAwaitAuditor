@@ -36,19 +36,27 @@ public sealed class TreeContext(SyntaxTree tree, SyntaxNode root, SemanticModel 
 
     public Finding Report(RuleInfo rule, TextSpan span, string reason, Confidence? confidence = null, Severity? severity = null)
     {
-        var lineSpan = Tree.GetLineSpan(span);
-        var path = Path.IsPathRooted(Tree.FilePath) ? Path.GetRelativePath(rootDirectory, Tree.FilePath).Replace('\\', '/') : Tree.FilePath;
-        var (startLine, startColumn) = (lineSpan.StartLinePosition.Line + 1, lineSpan.StartLinePosition.Character + 1);
+        var location = Locate(span);
+        var (path, startLine, startColumn) = (location.Path, location.StartLine, location.StartColumn);
         return new Finding(
             FindingId: $"{rule.Id}:{path}:{startLine}:{startColumn}",
             RuleId: rule.Id,
             Title: rule.Title,
             Severity: Types.IsTestCode ? Severity.Informational : severity ?? rule.Severity,
-            Location: new SourceLocation(path, startLine, startColumn, lineSpan.EndLinePosition.Line + 1, lineSpan.EndLinePosition.Character + 1),
+            Location: location,
             Evidence: new Evidence(Snippet(span), reason),
             Recommendation: new Recommendation(rule.Recommendation),
             Confidence: confidence is Contracts.Confidence.High ? null : confidence,
             SourceKind: Types.IsTestCode ? SourceKind.Test : null);
+    }
+
+    public SourceLocation Locate(SyntaxNode node) => Locate(node.Span);
+
+    public SourceLocation Locate(TextSpan span)
+    {
+        var lineSpan = Tree.GetLineSpan(span);
+        var path = Path.IsPathRooted(Tree.FilePath) ? Path.GetRelativePath(rootDirectory, Tree.FilePath).Replace('\\', '/') : Tree.FilePath;
+        return new SourceLocation(path, lineSpan.StartLinePosition.Line + 1, lineSpan.StartLinePosition.Character + 1, lineSpan.EndLinePosition.Line + 1, lineSpan.EndLinePosition.Character + 1);
     }
 
     private string Snippet(TextSpan span)

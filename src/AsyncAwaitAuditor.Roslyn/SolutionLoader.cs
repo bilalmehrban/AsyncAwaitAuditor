@@ -12,7 +12,7 @@ public sealed partial class SolutionLoader
 {
     private static readonly string[] SupportedExtensions = [".sln", ".slnx"];
 
-    public async Task<WorkspaceSession> LoadAsync(string solutionPath, CancellationToken cancellationToken)
+    public async Task<WorkspaceSession> LoadAsync(string solutionPath, CancellationToken cancellationToken, string? sessionId = null)
     {
         var fullPath = Validate(solutionPath);
         var workspace = MSBuildWorkspace.Create();
@@ -21,7 +21,7 @@ public sealed partial class SolutionLoader
             var solution = await workspace.OpenSolutionAsync(fullPath, progress: null, cancellationToken);
             var documents = solution.Projects.SelectMany(project => project.Documents).Where(document => document.FilePath is not null).ToList();
             return new WorkspaceSession(
-                SessionId: $"s-{Guid.NewGuid():N}"[..10],
+                SessionId: sessionId ?? $"s-{Guid.NewGuid():N}"[..10],
                 SolutionPath: fullPath,
                 Workspace: workspace,
                 Solution: solution,

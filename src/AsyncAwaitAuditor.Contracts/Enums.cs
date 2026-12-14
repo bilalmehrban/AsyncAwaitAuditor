@@ -37,3 +37,33 @@ public enum AuditProfile
     Io,
     Concurrency,
 }
+
+public enum CallStyle
+{
+    Awaited,
+    Returned,
+    Blocking,
+    Discarded,
+    Other,
+}
+
+public enum CallDirection
+{
+    Callers,
+    Callees,
+    Both,
+}
+
+public enum AsyncMethodKind
+{
+    Any,
+    Async,
+    TaskReturning,
+    AsyncVoid,
+}
+
+public enum ReportFormat
+{
+    Markdown,
+    Json,
+}

@@ -6,7 +6,7 @@ Evidence-based async/await auditing for .NET and ASP.NET Core. Read-only: it nev
 
 | Part | What it is | Status |
 |---|---|---|
-| **Roslyn MCP server** (`AsyncAwaitAuditor.Mcp`, the main engine) | STDIO MCP server; semantic analysis through Roslyn | Phase 0: 6 tools, 21 rules (blocking, task consumption, cancellation, lifetime, I/O) |
+| **Roslyn MCP server** (`AsyncAwaitAuditor.Mcp`, the main engine) | STDIO MCP server; semantic analysis through Roslyn | 17 tools, 26 rules (blocking, task consumption, cancellation, lifetime, I/O, concurrency) |
 | **Claude Code skill** (`aspnetcore-async-auditor`) | Audit workflow, rubric and references; drives the engine | Complete; see [its README](.claude/skills/aspnetcore-async-auditor/README.md) |
 | **Claude Code plugin** (`asyncawaitauditor`) | Bundles the skill and registers the MCP server | Installable from this repo |
 
@@ -22,8 +22,21 @@ The skill uses the best engine available and degrades without stopping: **1.** t
 | `get_solution_status` | Coverage and diagnostics for a session |
 | `find_blocking_calls` | Semantically confirmed `.Result`, `.Wait()`/`WaitAll`/`WaitAny`, `GetAwaiter().GetResult()` (ASYNC001-003) |
 | `find_task_disposition_issues` | Async void, dropped tasks, fire-and-forget, async lambdas over void delegates, `TaskCompletionSource` without `RunContinuationsAsynchronously` (ASYNC004/005/016/020/021/025) |
-| `trace_cancellation_flow` | Token not forwarded, request cancellation dropped, `None`/`default` token, undisposed `CancellationTokenSource`, un-cancelled `WhenAny` delay timer (ASYNC006/007/015/026) |
-| `run_async_audit` | Any mix of profiles (`Blocking`, `TaskConsumption`, `Cancellation`, `Lifetime`, `Io`); adds `HttpClient` per call, sync body/stream reads, detached `HttpContext`/`DbContext` capture, task outliving `using`, `SemaphoreSlim` without `finally` (ASYNC008/009/032/034/036/037/043) |
+| `trace_cancellation_flow` | Token not forwarded, request cancellation dropped (one finding per controller), `None`/`default` token, undisposed `CancellationTokenSource`, un-cancelled `WhenAny` delay timer (ASYNC006/007/015/026) |
+| `run_async_audit` | Any mix of profiles (`Blocking`, `TaskConsumption`, `Cancellation`, `Lifetime`, `Io`, `Concurrency`); adds `HttpClient` per call, sync body/stream reads, detached `HttpContext`/`DbContext` capture, task outliving `using`, `SemaphoreSlim` without `finally`, undisposed disposables, `Task.Run` misuse, `ContinueWith`, lock across `await` (ASYNC008/009/022/023/024/032/034/036/037/038/041/043/045) |
+| `get_solution_overview` | Per-project frameworks and async inventory (async methods, async void, awaits, controllers) |
+| `find_async_methods` | Async or Task-returning methods, filtered by name, kind, token parameter, path |
+| `trace_async_call_chain` | Callers/callees of a method with call style (awaited, returned, blocking, discarded) and token flow per edge |
+| `analyze_method_async_flow` | Ordered async steps of one method plus the findings inside it |
+| `analyze_async_disposal` | Task outliving `using`, undisposed disposables, `CancellationTokenSource`/timer leaks, `SemaphoreSlim` without `finally` (ASYNC009/026/037/041) |
+| `analyze_task_concurrency` | `Task.Run` misuse, `ContinueWith`, lock across `await`, unobserved aggregates, inline `TaskCompletionSource` continuations (ASYNC020/022/023/024/025/038/045) |
+| `get_findings` | Filter and page findings by rule, severity or path |
+| `get_finding_details` | One finding with surrounding source lines; ids come from `run_async_audit`/`get_findings` and are stable within a session |
+| `refresh_solution` | Reload after source changes, keeping the `sessionId`; drops cached findings |
+| `get_engine_diagnostics` | Server version, runtime, per-session load and analysis diagnostics |
+| `generate_audit_report` | Write a Markdown or JSON report. The only tool that writes: to `--report-dir` when set, otherwise an absolute path outside the analyzed tree (inside it only with `allowInsideSourceTree`, when the user asked); refuses to overwrite unless `overwrite` |
+
+Start the server with `--report-dir <dir>` to confine reports to one directory (relative `outputPath` values then resolve against it).
 
 ## Install
 

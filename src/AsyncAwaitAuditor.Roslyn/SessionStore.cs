@@ -9,10 +9,25 @@ public sealed class SessionStore : IDisposable
 
     private Task<string>? defaultSessionId;
 
-    public void Add(WorkspaceSession session) => sessions[session.SessionId] = session;
+    public IReadOnlyCollection<WorkspaceSession> All => sessions.Values.ToList();
+
+    // Replaces and disposes the previous workspace so a refresh keeps the caller's sessionId.
+    public void Add(WorkspaceSession session)
+    {
+        var previous = sessions.GetValueOrDefault(session.SessionId);
+        sessions[session.SessionId] = session;
+        previous?.Workspace.Dispose();
+    }
+
+    // Diagnostics must work on stale sessions, so no freshness check here.
+    public WorkspaceSession Peek(string sessionId) =>
+        sessions.TryGetValue(sessionId, out var session) ? session : throw new AuditException(ErrorCode.StaleSession, $"Unknown session '{sessionId}'. Call load_solution.");
 
     // The task completes with the id once the --solution load finishes, so early tool calls wait instead of failing.
     public void SetDefault(Task<string> loading) => defaultSessionId = loading;
+
+    public async Task<WorkspaceSession> PeekAsync(string? sessionId) =>
+        Peek(!string.IsNullOrWhiteSpace(sessionId) ? sessionId : await DefaultIdAsync());
 
     public async Task<WorkspaceSession> ResolveAsync(string? sessionId)
     {
@@ -21,10 +36,11 @@ public sealed class SessionStore : IDisposable
             return GetFresh(sessionId);
         }
 
-        return defaultSessionId is null
-            ? throw new AuditException(ErrorCode.InvalidArgument, "sessionId is required: pass the id from load_solution, or start the server with --solution <path> to get a default session.")
-            : GetFresh(await defaultSessionId);
+        return GetFresh(await DefaultIdAsync());
     }
+
+    private Task<string> DefaultIdAsync() =>
+        defaultSessionId ?? throw new AuditException(ErrorCode.InvalidArgument, "sessionId is required: pass the id from load_solution, or start the server with --solution <path> to get a default session.");
 
     public WorkspaceSession GetFresh(string sessionId)
     {

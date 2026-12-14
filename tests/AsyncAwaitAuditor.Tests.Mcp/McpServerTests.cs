@@ -5,46 +5,36 @@ using ModelContextProtocol.Protocol;
 
 namespace AsyncAwaitAuditor.Tests.Mcp;
 
-public sealed class McpServerTests : IAsyncLifetime
+public sealed class McpServerTests : McpTestBase
 {
     private const int ToolDefinitionBudgetBytes = 15 * 1024;
 
-    private readonly SampleSolutionCopy sample = new();
-    private McpClient client = null!;
-
-    public async Task InitializeAsync() => client = await McpClient.CreateAsync(new StdioClientTransport(new StdioClientTransportOptions
-    {
-        Name = "AsyncAwaitAuditor",
-        Command = "dotnet",
-        Arguments = [Path.Combine(AppContext.BaseDirectory, "AsyncAwaitAuditor.Mcp.dll")],
-    }));
-
-    public async Task DisposeAsync()
-    {
-        await client.DisposeAsync();
-        sample.Dispose();
-    }
-
     [Fact]
-    public async Task ListTools_ExposesPhase0ToolsWithinSizeBudget()
+    public async Task ListTools_ExposesAllSeventeenToolsWithinSizeBudget()
     {
-        var tools = await client.ListToolsAsync();
+        var tools = await Client.ListToolsAsync();
 
-        Assert.Equal(["find_blocking_calls", "find_task_disposition_issues", "get_solution_status", "load_solution", "run_async_audit", "trace_cancellation_flow"], tools.Select(tool => tool.Name).Order());
+        Assert.Equal(
+            [
+                "analyze_async_disposal", "analyze_method_async_flow", "analyze_task_concurrency", "find_async_methods", "find_blocking_calls", "find_task_disposition_issues",
+                "generate_audit_report", "get_engine_diagnostics", "get_finding_details", "get_findings", "get_solution_overview", "get_solution_status",
+                "load_solution", "refresh_solution", "run_async_audit", "trace_async_call_chain", "trace_cancellation_flow",
+            ],
+            tools.Select(tool => tool.Name).Order(StringComparer.Ordinal));
         var size = JsonSerializer.Serialize(tools.Select(tool => tool.ProtocolTool)).Length;
         Assert.True(size < ToolDefinitionBudgetBytes, $"Tool definitions are {size} bytes; budget is {ToolDefinitionBudgetBytes}.");
     }
 
     [Fact]
     public void ServerInstructions_CarryTheSharedConventions() =>
-        Assert.Contains("workspaceWarning", client.ServerInstructions);
+        Assert.Contains("workspaceWarning", Client.ServerInstructions);
 
     [Fact]
     public async Task LoadThenFind_ReturnsSemanticBlockingFindings_AndLeavesSourceUntouched()
     {
-        var before = sample.Snapshot();
+        var before = Sample.Snapshot();
 
-        var status = await CallAsync("load_solution", new() { ["solutionPath"] = sample.SolutionPath });
+        var status = await CallAsync("load_solution", new() { ["solutionPath"] = Sample.SolutionPath });
         var sessionId = status.RootElement.GetProperty("sessionId").GetString();
         var page = await CallAsync("find_blocking_calls", new() { ["sessionId"] = sessionId });
 
@@ -53,7 +43,7 @@ public sealed class McpServerTests : IAsyncLifetime
         Assert.Equal(["ASYNC001", "ASYNC002", "ASYNC003"], page.RootElement.GetProperty("items").EnumerateArray().Select(item => item.GetProperty("ruleId").GetString()));
         Assert.DoesNotContain("null", page.RootElement.GetRawText());
         Assert.DoesNotContain("false", page.RootElement.GetRawText());
-        Assert.Equal(before, sample.Snapshot());
+        Assert.Equal(before, Sample.Snapshot());
     }
 
     [Fact]
@@ -67,16 +57,8 @@ public sealed class McpServerTests : IAsyncLifetime
     [Fact]
     public async Task MissingSolution_ReturnsFileNotFoundError()
     {
-        var error = await CallAsync("load_solution", new() { ["solutionPath"] = Path.Combine(sample.Directory, "nope.sln") }, expectError: true);
+        var error = await CallAsync("load_solution", new() { ["solutionPath"] = Path.Combine(Sample.Directory, "nope.sln") }, expectError: true);
 
         Assert.Equal(nameof(ErrorCode.FileNotFound), error.RootElement.GetProperty("error").GetString());
-    }
-
-    private async Task<JsonDocument> CallAsync(string tool, Dictionary<string, object?> arguments, bool expectError = false)
-    {
-        var result = await client.CallToolAsync(tool, arguments);
-
-        Assert.Equal(expectError, result.IsError ?? false);
-        return JsonDocument.Parse(result.Content.OfType<TextContentBlock>().Single().Text);
     }
 }

@@ -59,23 +59,8 @@ public sealed class AuditTools(SolutionLoader loader, SessionStore sessions)
         int offset = 0,
         bool includeTestCode = false,
         CancellationToken cancellationToken = default) =>
-        FindAsync(sessionId, ParseProfiles(profiles), maxFindings, offset, includeTestCode, cancellationToken);
+        FindAsync(sessionId, ToolArgs.ParseProfiles(profiles), maxFindings, offset, includeTestCode, cancellationToken);
 
     private Task<CallToolResult> FindAsync(string? sessionId, IReadOnlyCollection<AuditProfile> profiles, int maxFindings, int offset, bool includeTestCode, CancellationToken cancellationToken) =>
-        ToolResponse.RunAsync(
-            async token => await AuditService.FindAsync(await sessions.ResolveAsync(sessionId), profiles, new FindingsOptions(maxFindings, offset, includeTestCode), token),
-            cancellationToken);
-
-    private static IReadOnlyCollection<AuditProfile> ParseProfiles(string[]? names)
-    {
-        if (names is null or { Length: 0 })
-        {
-            return Enum.GetValues<AuditProfile>().ToHashSet();
-        }
-
-        return names.Select(name => Enum.TryParse<AuditProfile>(name, ignoreCase: true, out var profile)
-                ? profile
-                : throw new AuditException(ErrorCode.InvalidArgument, $"Unknown profile '{name}'. Valid: {string.Join(", ", Enum.GetNames<AuditProfile>())}."))
-            .ToHashSet();
-    }
+        ToolArgs.FindAsync(sessions, sessionId, profiles, new FindingsOptions(maxFindings, offset, includeTestCode), cancellationToken);
 }

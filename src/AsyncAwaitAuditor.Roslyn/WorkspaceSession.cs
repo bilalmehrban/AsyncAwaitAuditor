@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using AsyncAwaitAuditor.Contracts;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.MSBuild;
@@ -15,6 +16,13 @@ public sealed record WorkspaceSession(
     IReadOnlyList<ProjectCoverage> Projects,
     IReadOnlyList<LoadDiagnostic> Diagnostics)
 {
+    // Findings are cached per profile set so get_findings/get_finding_details reuse one analysis; a refresh builds a new session and drops them.
+    public ConcurrentDictionary<string, IReadOnlyList<Finding>> AnalysisCache { get; } = new();
+
+    public ConcurrentDictionary<string, Finding> FindingIndex { get; } = new();
+
+    public AnalysisRun? LastAnalysis { get; set; }
+
     public bool Incomplete => Projects.Any(project => project.CompilationErrorCount > 0) || Diagnostics.Any(diagnostic => diagnostic.Kind == LoadDiagnosticKind.Failure);
 
     public string SolutionDirectory => Path.GetDirectoryName(SolutionPath)!;
