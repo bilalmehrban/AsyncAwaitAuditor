@@ -7,7 +7,7 @@
       "name": "asyncawaitauditor",
       "source": "./",
       "description": "Async/await auditor for .NET and ASP.NET Core: skill plus Roslyn MCP server.",
-      "version": "0.2.1",
+      "version": "0.2.2",
       "license": "MIT"
     }
   ]
