@@ -62,7 +62,7 @@ dotnet tool uninstall --global AsyncAwaitAuditor.Mcp
 Run without installing (needs the .NET 10 SDK):
 
 ```powershell
-dnx AsyncAwaitAuditor.Mcp@0.2.0 --yes
+dnx AsyncAwaitAuditor.Mcp@0.2.1 --yes
 ```
 
 Install from a local package folder (for example one produced by `dotnet pack ... -o artifacts`):
@@ -90,13 +90,13 @@ dotnet tool install --global AsyncAwaitAuditor.Mcp --add-source <folder>
   "mcpServers": {
     "asyncawaitauditor": {
       "command": "dnx",
-      "args": ["AsyncAwaitAuditor.Mcp@0.2.0", "--yes"]
+      "args": ["AsyncAwaitAuditor.Mcp@0.2.1", "--yes"]
     }
   }
 }
 ```
 
-Use `"command": "dotnet", "args": ["dnx", "AsyncAwaitAuditor.Mcp@0.2.0", "--yes"]` if `dnx` is not on `PATH`.
+Use `"command": "dotnet", "args": ["dnx", "AsyncAwaitAuditor.Mcp@0.2.1", "--yes"]` if `dnx` is not on `PATH`.
 For a local, unpublished package add `"--add-source", "<folder>"` to `args`.
 
 ### Option 3: Skill only
