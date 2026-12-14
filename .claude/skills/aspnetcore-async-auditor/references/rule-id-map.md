@@ -62,6 +62,10 @@ The product spec (`docs/05-async-rule-catalogue.md`) numbers rules `ASYNC001`-`A
 
 Engine-only rules with no scanner rule (found by semantic tracing, never by regex): `ASYNC013` (shared `DbContext` in parallel tasks), `ASYNC020` beyond `Task.WhenAny` (discarded `WhenAll`/`WhenAny` aggregate), `ASYNC041` (disposable operation leaks a timer or registration).
 
+## Engine implementation
+
+The AsyncAwaitAuditor MCP server (0.2.2) confirms these rules by symbol: `ASYNC001`-`ASYNC009`, `ASYNC015`, `ASYNC016`, `ASYNC020`, `ASYNC021`, `ASYNC025`, `ASYNC026`, `ASYNC032`, `ASYNC034`, `ASYNC036`, `ASYNC037`, `ASYNC041`, `ASYNC043`. Tools: `find_blocking_calls` (001-003), `find_task_disposition_issues` (004, 005, 016, 020, 021, 025), `trace_cancellation_flow` (006, 007, 015, 026), `run_async_audit` (any profile mix, including 008, 009, 032, 034, 036, 037, 041, 043). Engine scope is narrower than the rule name in places: `ASYNC008` covers a captured `DbContext` only, `ASYNC007` covers controller actions with no token parameter or `CancellationToken.None` passed inside a controller, `ASYNC043` covers a sync read of an unbuffered response stream, and `ASYNC026` also reports an un-cancelled `WhenAny` + `Task.Delay` timer. Every other rule ID is scanner, Grep or manual only. A missing engine finding is not proof of clean code when the workspace reports compile errors (`workspaceWarning`).
+
 ## Profiles
 
 A profile selects rules by engine ID. Run the scanner with the listed scanner IDs, then trace the candidates, and also look for the engine-only rules by hand.

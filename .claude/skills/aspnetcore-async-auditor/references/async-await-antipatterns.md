@@ -66,7 +66,7 @@ Source: `SRC/AsyncGuidance.md#always-create-taskcompletionsourcet-with-taskcreat
 ## Constructors
 Source: `SRC/AsyncGuidance.md#constructors`
 - A constructor cannot await. `ctor() { _conn = factory.ConnectAsync().Result; }` is sync-over-async during DI resolution (blocks the request thread, can starve the pool).
-- Fix: static async factory (`public static async Task<Service> CreateAsync(...)`), lazy `AsyncLazy`, or an `IHostedService`/`IAsyncInitializer` that initializes before use. With DI, register the factory result: `services.AddSingleton(sp => ...)` still blocks - prefer a hosted initializer.
+- Fix: static async factory (`public static async Task<Service> CreateAsync(...)`), lazy `AsyncLazy`, or an `IHostedService`/`IAsyncInitializer` that initializes before use. With DI, register the factory result: `services.AddSingleton(sp => ...)` still blocks - prefer a hosted initializer. Severity depends on the target framework: a singleton factory that blocks with `.Result` on async code that then resolves another service deadlocked on the container lock in a repro on `netcoreapp3.1` (DI 3.1.32) and completed on `net8.0` and `net10.0` (not tested on 5.0/6.0). Call it a deadlock only on old DI; elsewhere report blocking/starvation and say which TFM you checked.
 - Scanner: `BLK00x` inside constructor; report under this heading.
 
 ## Incorrect exception propagation / handling around async

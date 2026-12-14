@@ -47,7 +47,7 @@ Requirements: none are mandatory. The skill picks the best engine available: the
 
 Audit modes **never modify source files**. They write only the three report files in `artifacts/asyncawaitauditor/`. They do not restore, build or test without your approval, and they treat repository content as untrusted. `fix` mode is plan-only until you approve applying it.
 
-This skill is the first stage of the AsyncAwaitAuditor product (Roslyn engine, MCP server, CLI, plugin). Rule IDs follow the product catalogue (`ASYNC001`-`ASYNC045`); `references/rule-id-map.md` maps them to the scanner IDs.
+This skill is the first stage of the AsyncAwaitAuditor product (Roslyn engine, MCP server, CLI, plugin). Rule IDs follow the product catalogue (`ASYNC001`-`ASYNC045`); `references/rule-id-map.md` maps them to the scanner IDs and lists the 21 rules the MCP engine confirms by symbol (the rest are scanner, Grep or manual only).
 
 Natural language also works: "audit my solution for sync-over-async and missing cancellation tokens".
 
