@@ -9,10 +9,19 @@ public sealed class ReportWriter(string? approvedDirectory)
     public ReportResult Write(ReportFormat format, string content, int findingCount, string outputPath)
     {
         var fullPath = Resolve(format, outputPath);
+        RejectLinks(fullPath);
         Directory.CreateDirectory(Path.GetDirectoryName(fullPath)!);
         RejectLinks(fullPath);
         using (var stream = new FileStream(fullPath, FileMode.CreateNew, FileAccess.Write))
         {
+            // A link swapped in between the checks and the open is caught here, and the file is removed rather than left outside the approved directory.
+            if (TryFindLink(fullPath) is not null)
+            {
+                stream.Close();
+                File.Delete(fullPath);
+                throw new AuditException(ErrorCode.InvalidArgument, "The report path changed to a link while writing; nothing was kept.");
+            }
+
             stream.Write(new UTF8Encoding(encoderShouldEmitUTF8Identifier: false).GetBytes(content));
         }
 
@@ -47,16 +56,21 @@ public sealed class ReportWriter(string? approvedDirectory)
     }
 
     // A symlink or junction between the approved directory and the target would redirect the write outside it.
-    private void RejectLinks(string fullPath)
+    private void RejectLinks(string fullPath) =>
+        _ = TryFindLink(fullPath) is { } link ? throw new AuditException(ErrorCode.InvalidArgument, $"'{link}' is a symbolic link or junction; reports are not written through links.") : 0;
+
+    private string? TryFindLink(string fullPath)
     {
         var approved = Path.GetFullPath(approvedDirectory!);
-        for (var directory = new DirectoryInfo(Path.GetDirectoryName(fullPath)!); directory is not null && IsUnder(directory.FullName, approved) && !SamePath(directory.FullName, approved); directory = directory.Parent)
+        for (FileSystemInfo? entry = File.Exists(fullPath) ? new FileInfo(fullPath) : new DirectoryInfo(Path.GetDirectoryName(fullPath)!); entry is not null && !SamePath(entry.FullName, approved) && IsUnder(entry.FullName, approved); entry = entry is FileInfo file ? file.Directory : (entry as DirectoryInfo)?.Parent)
         {
-            if (directory.LinkTarget is not null)
+            if (entry.LinkTarget is not null)
             {
-                throw new AuditException(ErrorCode.InvalidArgument, $"'{directory.FullName}' is a symbolic link or junction; reports are not written through links.");
+                return entry.FullName;
             }
         }
+
+        return null;
     }
 
     private static bool SamePath(string left, string right) => Path.TrimEndingDirectorySeparator(left).Equals(Path.TrimEndingDirectorySeparator(right), StringComparison.OrdinalIgnoreCase);
