@@ -6,7 +6,7 @@ Evidence-based async/await auditing for .NET and ASP.NET Core. Read-only: it nev
 
 | Part | What it is | Status |
 |---|---|---|
-| **Roslyn MCP server** (`AsyncAwaitAuditor.Mcp`, the main engine) | STDIO MCP server; semantic analysis through Roslyn | Phase 0: 7 tools, 21 rules (blocking, task consumption, cancellation, lifetime, I/O) |
+| **Roslyn MCP server** (`AsyncAwaitAuditor.Mcp`, the main engine) | STDIO MCP server; semantic analysis through Roslyn | Phase 0: 6 tools, 21 rules (blocking, task consumption, cancellation, lifetime, I/O) |
 | **Claude Code skill** (`aspnetcore-async-auditor`) | Audit workflow, rubric and references; drives the engine | Complete; see [its README](.claude/skills/aspnetcore-async-auditor/README.md) |
 | **Claude Code plugin** (`asyncawaitauditor`) | Bundles the skill and registers the MCP server | Installable from this repo |
 
